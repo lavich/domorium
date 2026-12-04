@@ -154,6 +154,19 @@ describe("a day the calendar does not have", () => {
     },
   );
 
+  // #479: an extension epoch numbers its years its own way.
+  it("gives February its longest length under an extension epoch", () => {
+    expect(days("29 FEB 1900 _EP")).toEqual([]);
+    expect(days("JULIAN 29 FEB 1901 _EP")).toEqual([]);
+    expect(days("30 FEB 1900 _EP")).toEqual(["30 FEB"]);
+    expect(days("31 APR 1900 _EP")).toEqual(["31 APR"]);
+  });
+
+  it("binds an extension epoch to its own date only", () => {
+    expect(days("FROM 29 FEB 1900 _EP TO 29 FEB 1900")).toEqual(["29 FEB"]);
+    expect(days("BET 29 FEB 1900 _EP AND 29 FEB 1900")).toEqual(["29 FEB"]);
+  });
+
   it("reads an escape whose calendar name carries a space", () => {
     expect(days551("@#DFRENCH R@ 30 VEND 1")).toEqual([]);
     expect(days551("@#DJULIAN@ 29 FEB 1700")).toEqual([]);

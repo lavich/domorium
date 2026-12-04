@@ -9,6 +9,7 @@ const SCHMA = [
   "2 TAG _FEBX https://gedcom.io/terms/v7/month-FEB",
   "2 TAG _JUL https://gedcom.io/terms/v7/cal-JULIAN",
   "2 TAG _MON https://example.com/month",
+  "2 TAG _EP https://example.com/epoch",
 ];
 
 function errorsIn(version: string, header: string[], records: string[]) {
@@ -65,6 +66,41 @@ describe("a day its month does not have", () => {
 
   it("leaves a calendar whose months it does not judge", () => {
     expect(dateErrors("5.5.1", "@#DROMAN@ 31 FEB 1900")).toEqual([]);
+  });
+
+  // #479: an extension epoch numbers its years its own way.
+  it("leaves 29 FEB alone under a declared extension epoch", () => {
+    const errors = new GedcomDocument()
+      .createDocument(
+        [
+          "0 HEAD",
+          "1 GEDC",
+          "2 VERS 7.0",
+          ...SCHMA,
+          "0 @I1@ INDI",
+          "1 BIRT",
+          "2 DATE 29 FEB 1900 _EP",
+          "0 TRLR",
+          "",
+        ].join("\n"),
+      )
+      .getErrors();
+    expect(errors).toEqual([]);
+  });
+
+  it("still rejects days a month never has under an extension epoch", () => {
+    expect(dateErrors("7.0", "30 FEB 1900 _EP")).toEqual([
+      "VAL014 error: Value for DATE names 30 FEB, and FEB has 29 days",
+    ]);
+    expect(dateErrors("7.0", "31 APR 1900 _EP")).toEqual([
+      "VAL014 error: Value for DATE names 31 APR, and APR has 30 days",
+    ]);
+  });
+
+  it("still judges a Gregorian date paired with an extension epoch date", () => {
+    expect(dateErrors("7.0", "FROM 29 FEB 1900 _EP TO 29 FEB 1900")).toEqual([
+      "VAL014 error: Value for DATE names 29 FEB, and FEB has 28 days",
+    ]);
   });
 });
 
