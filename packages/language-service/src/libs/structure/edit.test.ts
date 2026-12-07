@@ -334,6 +334,27 @@ describe("a 5.5.1 field that is text or a pointer", () => {
     expect(next.split("\n")[base + 2]).toBe("2 NOTE @@N1@@ is text");
   });
 
+  it.each([
+    ["1 NOTE @N1@ is my dad", { value: "hello" }, "1 NOTE hello"],
+    ["1 NOTE @N1@ is my dad", { pointer: "@N1@" }, "1 NOTE @N1@"],
+  ])(
+    "replaces all of %j, the text after its xref included",
+    (line, change, written) => {
+      const source = textOf([
+        ...G551,
+        "0 @I1@ INDI",
+        line,
+        "0 @N1@ NOTE",
+        "0 TRLR",
+      ]);
+      const service = new GedcomLanguageService(source);
+
+      const next = after(source, service.setValue(at(base + 1), change, 0));
+
+      expect(next.split("\n")[base + 1]).toBe(written);
+    },
+  );
+
   it("writes a pointer as it is when it is given as a pointer", () => {
     const service = new GedcomLanguageService(text);
 

@@ -6,6 +6,8 @@ export enum TokenNames {
   TAG = "TAG",
   XREF = "XREF",
   VALUE = "VALUE",
+  /** What follows a line's xref, which nothing may. */
+  UNREADABLE = "UNREADABLE",
 }
 
 interface Position {
@@ -82,8 +84,12 @@ class Node implements ASTNode {
   }
 }
 
-/** Where a line stops being readable, and the characters that stop it. */
+/** Where a line stops being readable: at its xref, at its tag, or after its xref. */
+export type StumbleReason = "pointer" | "tag" | "after-xref";
+
+/** The rest of a line from where it stops being readable. */
 export interface Unreadable {
+  reason: StumbleReason;
   text: string;
   range: Range;
 }
@@ -139,8 +145,7 @@ type LineTokens = Partial<Record<TokenNames, ASTToken>>;
 
 interface ScannedLine {
   tokens: LineTokens;
-  /** Offset from which the rest of the line cannot be read. */
-  stumble?: number;
+  stumble?: { at: number; reason: StumbleReason };
 }
 
 class LineScanner {
@@ -172,14 +177,20 @@ class LineScanner {
     if (at < end && this.text.charCodeAt(at) === AT) {
       const pointerEnd = this.pointerEnd(at, end);
       if (pointerEnd < 0) {
-        return { tokens: {}, stumble: at };
+        return { tokens: {}, stumble: { at, reason: "pointer" } };
       }
       at = this.skip(take(TokenNames.POINTER, at, pointerEnd), end, isBlank);
     }
 
     const tagEnd = this.skip(at, end, isWord);
     if (tagEnd === at) {
-      return at === end ? { tokens } : { tokens: {}, stumble: at };
+      return at === end
+        ? { tokens }
+        : { tokens: {}, stumble: { at, reason: "tag" } };
+    }
+    // No tag is all digits, so this is a second number where the tag belongs.
+    if (this.skip(at, tagEnd, isDigit) === tagEnd) {
+      return { tokens: {}, stumble: { at, reason: "tag" } };
     }
     at = take(TokenNames.TAG, at, tagEnd);
 
@@ -200,7 +211,11 @@ class LineScanner {
       return { tokens };
     }
     const rest = this.skip(take(TokenNames.XREF, at, xrefEnd), end, isBlank);
-    return rest === end ? { tokens } : { tokens, stumble: rest };
+    if (rest === end) {
+      return { tokens };
+    }
+    take(TokenNames.UNREADABLE, rest, end);
+    return { tokens, stumble: { at: rest, reason: "after-xref" } };
   }
 
   private skip(from: number, end: number, accepts: (code: number) => boolean) {
@@ -249,9 +264,10 @@ export function buildAst(text: string): AstResult {
     const { tokens, stumble } = scanner.scan(start, end);
     if (stumble !== undefined) {
       unreadable.push({
-        text: text.slice(stumble, end),
+        reason: stumble.reason,
+        text: text.slice(stumble.at, end),
         range: {
-          start: offsetToPosition(lines, stumble),
+          start: offsetToPosition(lines, stumble.at),
           end: offsetToPosition(lines, end),
         },
       });

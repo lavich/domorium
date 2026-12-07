@@ -1,6 +1,6 @@
 import { GedcomError, GedcomErrorCode } from "../types/errors";
 import { ASTNode } from "../parser";
-import { buildAst } from "../parser/ast";
+import { buildAst, type Unreadable } from "../parser/ast";
 import { GedcomValidator } from "../validator";
 import { GedcomScheme, GedcomTag, GedcomType } from "../schemes/schema-types";
 import { RuleNode } from "../validator/rule-node";
@@ -37,14 +37,35 @@ export interface CreateDocumentOptions {
   dialect?: GedcomDialect;
 }
 
-const XREF_AT_START = /^@[A-Za-z0-9_]+@/;
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Z}]/gu;
+const QUOTED_LENGTH = 40;
 
-function unreadableLine(skipped: string): string {
-  if (skipped.startsWith("@") && !XREF_AT_START.test(skipped)) {
-    return "An xref holds letters, digits and underscore between two @ marks, so this line cannot be read";
+/** The first word of an unreadable span, with what cannot be seen spelled out. */
+function quoted(span: string): string {
+  const word = [.../^[^ \t]*/.exec(span)![0]];
+  const shown =
+    word.length > QUOTED_LENGTH
+      ? `${word.slice(0, QUOTED_LENGTH).join("")}…`
+      : word.join("");
+  const visible = shown
+    .replace(/["\\]/g, "\\$&")
+    .replace(
+      INVISIBLE,
+      (character) =>
+        `[U+${character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}]`,
+    );
+  return `"${visible}"`;
+}
+
+function unreadableLine({ reason, text }: Unreadable): string {
+  switch (reason) {
+    case "pointer":
+      return "An xref holds letters, digits and underscore between two @ marks, so this line cannot be read";
+    case "tag":
+      return `This line cannot be read from ${quoted(text)} onward`;
+    case "after-xref":
+      return `Nothing may follow an xref, so the line is not read from ${quoted(text)} onward`;
   }
-  const word = /^[^ \t]+/.exec(skipped)?.[0] ?? skipped;
-  return `This line cannot be read from ${JSON.stringify(word)} onward`;
 }
 
 /** Reported only because a fragment ends where it does. */
@@ -79,11 +100,11 @@ export class GedcomDocument {
   private parseGedcom(input: string) {
     const result = buildAst(input);
     this.errors = [];
-    result.unreadable.forEach(({ text, range }) => {
+    result.unreadable.forEach((stumble) => {
       this.errors.push({
         code: GedcomErrorCode.Lexer,
-        message: unreadableLine(text),
-        range,
+        message: unreadableLine(stumble),
+        range: stumble.range,
         level: "warning",
       });
     });

@@ -213,6 +213,21 @@ describe("validator", () => {
       ).toEqual([]);
     });
 
+    test.each([
+      ["1 \u00c9VEN x", '"\u00c9VEN"'],
+      ["\uFEFF0 TRLR", '"[U+FEFF]0"'],
+      ["1 \u200bNAME x", '"[U+200B]NAME"'],
+      ["1\u00a0BIRT", '"[U+00A0]BIRT"'],
+      ['1 "quoted"', '"\\"quoted\\""'],
+      [`1 /${"A".repeat(60)}`, `"/${"A".repeat(39)}\u2026"`],
+    ])("quotes where %j stops being readable as %s", (line, quote) => {
+      const [error] = errorsFor(line);
+
+      expect(error.message).toBe(
+        `This line cannot be read from ${quote} onward`,
+      );
+    });
+
     test("keeps a line whose xref is followed by text, and says where", () => {
       const [error, ...rest] = errorsFor("1 SUBM @U1@ @U2@ more");
 
@@ -220,7 +235,9 @@ describe("validator", () => {
         GedcomErrorCode.UnresolvedXref,
       ]);
       expect(error.code).toBe(GedcomErrorCode.Lexer);
-      expect(error.message).toBe('This line cannot be read from "@U2@" onward');
+      expect(error.message).toBe(
+        'Nothing may follow an xref, so the line is not read from "@U2@" onward',
+      );
       expect(error.range).toEqual({
         start: { line: 3, character: 12 },
         end: { line: 3, character: 21 },

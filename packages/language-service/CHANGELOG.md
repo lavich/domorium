@@ -2,6 +2,12 @@
 
 All notable changes to `@domorium/language-service` are documented here.
 
+## Unreleased
+
+- **Setting the value of a line whose xref is followed by text replaces the
+  whole line**, that text included. It used to be refused, because the text
+  was read as the line's tag.
+
 ## 2.4.0
 
 - **Quick fixes for a missing trailer and a missing header.** _Add trailer_

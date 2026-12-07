@@ -190,13 +190,14 @@ const unresolved = errors.filter(
 substructures in `children`. A node carries its line's tokens in a `tokens` map
 keyed by `TokenNames`, and which key holds the text is the thing to get right:
 
-| Token     | Written as    | Holds                                  |
-| --------- | ------------- | -------------------------------------- |
-| `LEVEL`   | `1`           | The level, as it was written.          |
-| `POINTER` | `0 @I1@ INDI` | The xref a record declares for itself. |
-| `TAG`     | `1 NAME`      | The tag.                               |
-| `XREF`    | `1 FAMC @F1@` | An xref a line points at.              |
-| `VALUE`   | `1 NAME Lisa` | A payload that is not a pointer.       |
+| Token        | Written as         | Holds                                                         |
+| ------------ | ------------------ | ------------------------------------------------------------- |
+| `LEVEL`      | `1`                | The level, as it was written.                                 |
+| `POINTER`    | `0 @I1@ INDI`      | The xref a record declares for itself.                        |
+| `TAG`        | `1 NAME`           | The tag.                                                      |
+| `XREF`       | `1 FAMC @F1@`      | An xref a line points at.                                     |
+| `VALUE`      | `1 NAME Lisa`      | A payload that is not a pointer.                              |
+| `UNREADABLE` | `1 HUSB @I1@ junk` | What follows an xref, which nothing may; reported as `LEXER`. |
 
 `POINTER` and `XREF` are the pair worth reading twice: a record's own xref is
 never in `XREF`, and a pointer payload is never in `VALUE`.

@@ -140,14 +140,21 @@ describe("reading a line", () => {
     expect(tokensOf(line)).toContainEqual(["XREF", "@I1@", 7, 11]);
   });
 
-  it("reads an xref and reports the text after it", () => {
+  it("reads an xref and keeps the text after it as unreadable", () => {
     const { nodes, unreadable } = buildAst("1 HUSB @I1@ trailing text");
 
-    expect(nodes[0].tokens.TAG?.value).toBe("HUSB");
+    expect(Object.values(nodes[0].tokens).map((token) => token.name)).toEqual([
+      "LEVEL",
+      "TAG",
+      "XREF",
+      "UNREADABLE",
+    ]);
     expect(nodes[0].tokens.XREF?.value).toBe("@I1@");
-    expect(nodes[0].tokens.VALUE).toBeUndefined();
+    expect(nodes[0].tokens.UNREADABLE?.value).toBe("trailing text");
+    expect(nodes[0].endOffset).toBe(25);
     expect(unreadable).toEqual([
       {
+        reason: "after-xref",
         text: "trailing text",
         range: {
           start: { line: 0, character: 12 },
@@ -166,13 +173,17 @@ describe("reading a line", () => {
     expect(tokensOf("1 NoTe hello")).toContainEqual(["TAG", "NoTe", 2, 6]);
   });
 
-  it("reads only the first number as the level", () => {
-    expect(tokensOf("1 2 TAG")).toEqual([
-      ["LEVEL", "1", 0, 1],
-      ["TAG", "2", 2, 3],
-      ["VALUE", "TAG", 4, 7],
-    ]);
-  });
+  it.each(["1 2 NAME A /B/", "1 2"])(
+    "reports a second number where the tag of %j belongs",
+    (line) => {
+      const { nodes, unreadable } = buildAst(line);
+
+      expect(nodes).toEqual([]);
+      expect(unreadable.map(({ reason, text }) => [reason, text])).toEqual([
+        ["tag", line.slice(2)],
+      ]);
+    },
+  );
 
   it("keeps a line separator inside a value, where it is an ordinary character", () => {
     expect(tokensOf("1 NOTE a\u2028b")).toContainEqual([
@@ -199,6 +210,7 @@ describe("reading a line", () => {
     ]);
     expect(unreadable).toEqual([
       {
+        reason: "pointer",
         text: "@BAD",
         range: {
           start: { line: 1, character: 2 },
