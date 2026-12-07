@@ -9,9 +9,12 @@ All notable changes to `@domorium/validator` are documented here.
   exactly as before.
 - **A malformed line reads as what it says.** An xref with text after it keeps
   its xref and the text is reported as unreadable, where the text used to be
-  read as a second tag that replaced the first; of several numbers at the start of a line the first is the level, not
-  the last; a line or paragraph separator (U+2028, U+2029) is part of a value
-  rather than an unreadable character.
+  read as a second tag that replaced the first; of several numbers at the start
+  of a line the first is the level, not the last; a line or paragraph separator
+  (U+2028, U+2029) is part of a value rather than an unreadable character.
+- **`LEXER` covers the rest of the line it cannot read**, not only the first
+  characters that stop it, and its message quotes the first word there. Text
+  after a well-formed xref is no longer reported as a malformed xref.
 - **An unreadable line in a file ended with LF-CR is reported on its own
   line**, where each LF-CR used to count as two.
 

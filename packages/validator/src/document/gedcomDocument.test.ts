@@ -212,6 +212,20 @@ describe("validator", () => {
         document.getErrors().filter((error) => error.range.start.line > 3),
       ).toEqual([]);
     });
+
+    test("keeps a line whose xref is followed by text, and says where", () => {
+      const [error, ...rest] = errorsFor("1 SUBM @U1@ @U2@ more");
+
+      expect(rest.map((other) => other.code)).toEqual([
+        GedcomErrorCode.UnresolvedXref,
+      ]);
+      expect(error.code).toBe(GedcomErrorCode.Lexer);
+      expect(error.message).toBe('This line cannot be read from "@U2@" onward');
+      expect(error.range).toEqual({
+        start: { line: 3, character: 12 },
+        end: { line: 3, character: 21 },
+      });
+    });
   });
 
   // #251: a CR-only file collapsed into one node and its version was never found.

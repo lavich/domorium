@@ -68,9 +68,9 @@ export enum GedcomErrorCode {
   UnresolvedXref = "unresolved-xref",
   /** A line whose level cannot follow the line above it. */
   InvalidLevel = "invalid-level",
-  /** The text could not be tokenized. */
+  /** Part of a line, before its tag or after its xref, that cannot be read. */
   Lexer = "LEXER",
-  /** The tokens could not be assembled into a tree. */
+  /** A line that carries no level. */
   Parser = "PARSER",
 }
 

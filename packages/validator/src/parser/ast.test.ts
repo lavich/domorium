@@ -94,7 +94,7 @@ describe("buildAst", () => {
 });
 
 describe("reading a line", () => {
-  const BOM = "﻿";
+  const BOM = "\uFEFF";
   const tokensOf = (line: string) =>
     Object.values(buildAst(line).nodes[0].tokens).map((token) => [
       token.name,
@@ -175,7 +175,12 @@ describe("reading a line", () => {
   });
 
   it("keeps a line separator inside a value, where it is an ordinary character", () => {
-    expect(tokensOf("1 NOTE a b")).toContainEqual(["VALUE", "a b", 7, 10]);
+    expect(tokensOf("1 NOTE a\u2028b")).toContainEqual([
+      "VALUE",
+      "a\u2028b",
+      7,
+      10,
+    ]);
   });
 
   it("does not turn a line without a level into one", () => {
@@ -209,6 +214,70 @@ describe("reading a line", () => {
     expect(unreadable.map((stumble) => stumble.range.start)).toEqual([
       { line: 1, character: 2 },
     ]);
+  });
+
+  it.each([
+    ["LF", "\n"],
+    ["CR-LF", "\r\n"],
+    ["CR", "\r"],
+    ["LF-CR", "\n\r"],
+  ])("places the tokens of a line after %s", (_name, eol) => {
+    const text = ["0 HEAD", "1 NOTE some text"].join(eol);
+    const note = buildAst(text).nodes[0].children[0];
+
+    expect(note.tokens.VALUE?.range).toEqual({
+      start: { line: 1, character: 7 },
+      end: { line: 1, character: 16 },
+    });
+    expect(note.startOffset).toBe(6 + eol.length);
+  });
+
+  it.each([
+    [
+      "0 @I1@",
+      [
+        ["LEVEL", "0", 0, 1],
+        ["POINTER", "@I1@", 2, 6],
+      ],
+    ],
+    ["9", [["LEVEL", "9", 0, 1]]],
+    [
+      "  1 BIRT",
+      [
+        ["LEVEL", "1", 2, 3],
+        ["TAG", "BIRT", 4, 8],
+      ],
+    ],
+    [
+      "1\tBIRT\tx",
+      [
+        ["LEVEL", "1", 0, 1],
+        ["TAG", "BIRT", 2, 6],
+        ["VALUE", "x", 7, 8],
+      ],
+    ],
+  ])("reads %j", (line, tokens) => {
+    expect(tokensOf(line)).toEqual(tokens);
+  });
+
+  it("makes no node of a blank line or an empty document", () => {
+    expect(buildAst("").nodes).toEqual([]);
+    expect(buildAst("0 HEAD\n  \t\n\n0 TRLR").nodes).toHaveLength(2);
+  });
+
+  it("reports a tag it cannot read and makes no node of the line", () => {
+    const { nodes, unreadable } = buildAst("1 \u00c9VEN x");
+
+    expect(nodes).toEqual([]);
+    expect(unreadable.map((stumble) => stumble.text)).toEqual(["\u00c9VEN x"]);
+  });
+
+  it("keeps a record whose xref is followed by another", () => {
+    const { nodes, pointers, unreadable } = buildAst("0 @F1@ FAM @I1@ @I2@");
+
+    expect(pointers.has("@F1@")).toBe(true);
+    expect(nodes[0].tokens.XREF?.value).toBe("@I1@");
+    expect(unreadable.map((stumble) => stumble.text)).toEqual(["@I2@"]);
   });
 
   // Issue #95: the specification permits a byte order mark, and 19 of the 22

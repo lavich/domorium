@@ -37,12 +37,14 @@ export interface CreateDocumentOptions {
   dialect?: GedcomDialect;
 }
 
-/** The scanner's own words name an offset and a count of skipped characters. */
+const XREF_AT_START = /^@[A-Za-z0-9_]+@/;
+
 function unreadableLine(skipped: string): string {
-  if (skipped.startsWith("@")) {
+  if (skipped.startsWith("@") && !XREF_AT_START.test(skipped)) {
     return "An xref holds letters, digits and underscore between two @ marks, so this line cannot be read";
   }
-  return `This line cannot be read from ${JSON.stringify(skipped)} onward`;
+  const word = /^[^ \t]+/.exec(skipped)?.[0] ?? skipped;
+  return `This line cannot be read from ${JSON.stringify(word)} onward`;
 }
 
 /** Reported only because a fragment ends where it does. */

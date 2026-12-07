@@ -183,7 +183,7 @@ class LineScanner {
     }
     at = take(TokenNames.TAG, at, tagEnd);
 
-    // Exactly one space delimits a tag from its value; the rest belong to the
+    // Exactly one blank delimits a tag from its value; the rest belong to the
     // value.
     if (at < end && isBlank(this.text.charCodeAt(at))) {
       at += 1;
