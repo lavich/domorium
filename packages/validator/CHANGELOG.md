@@ -2,6 +2,28 @@
 
 All notable changes to `@domorium/validator` are documented here.
 
+## Unreleased
+
+- **No runtime dependencies.** A line is read by a scanner of its own, which
+  builds the syntax tree in one pass, so `chevrotain` is gone; a well-formed
+  line reads exactly as before. `ts-brand` is gone too: the branded tag and
+  schema type are declared in the package.
+- **A malformed line reads as what it says.** An xref with text after it keeps
+  its xref, and the text is held in a new token, `TokenNames.UNREADABLE`, and
+  reported as `LEXER`, where it used to be read as a second tag that replaced
+  the first. A line still ends at its last token, so an edit of that line
+  covers the text too. A second number where the tag belongs (`1 2 NAME`) is
+  `LEXER`, where the last number used to be taken for the level. A line or
+  paragraph separator (U+2028, U+2029) is part of a value rather than an
+  unreadable character.
+- **`LEXER` covers the rest of the line it cannot read**, not only the first
+  character that stops it, and says when that is a malformed xref or text after
+  an xref. Its message quotes the first word there, cut after 40 characters,
+  with an invisible character named by its code point. A second xref after a
+  record's xref is no longer reported as a malformed xref.
+- **An unreadable line in a file ended with LF-CR is reported on its own
+  line**, where each LF-CR used to count as two.
+
 ## 2.3.0
 
 - **What a structure may hold is answered without a document edit.**

@@ -1,16 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { PAYLOAD_FIELD_TYPES, RuleNode } from "./rule-node";
 import { GedcomScheme, GedcomType } from "../schemes/schema-types";
-import { ConfigurableLexer } from "../parser/lexer";
 import { buildAst } from "../parser/ast";
 import g7validationJson from "../schemes/g7validation.json";
 import g551validation from "../schemes/g551validation.json";
 
 const astBuilder = (text: string) => {
-  const lexingResult = new ConfigurableLexer({ zeroBased: true }).tokenize(
-    text,
-  );
-  return buildAst(lexingResult.tokens, text);
+  return buildAst(text);
 };
 
 describe("payload for VERS 7", () => {

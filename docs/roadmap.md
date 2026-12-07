@@ -74,7 +74,7 @@ Editor-facing features shared by VS Code and other LSP clients where possible.
 
 New workspace packages/apps, not fixes to existing code — each would be its own `packages/*` or `apps/*` member of this monorepo.
 
-- **Prettier plugin** — GEDCOM formatter for Prettier, using the existing chevrotain parser/AST as the `parse` step. A shared `packages/formatter` core (see below) would let this and the native LSP formatter reuse the same printing logic instead of duplicating it.
+- **Prettier plugin** — GEDCOM formatter for Prettier, using the existing parser/AST as the `parse` step. A shared `packages/formatter` core (see below) would let this and the native LSP formatter reuse the same printing logic instead of duplicating it.
 
 - **Monaco editor integration** — `packages/language-server` is already a generic LSP server, and `apps/vscode` already builds a browser bundle of it (`browser` entry, `@vscode/test-web`). Wiring it up to Monaco via `monaco-languageclient` should be cheap — no validator/server rewrite needed.
 

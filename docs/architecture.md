@@ -38,7 +38,7 @@ graph TD
 Published to npm. Owns everything about the GEDCOM format itself and nothing
 about editors.
 
-A Chevrotain-based lexer and parser turn `.ged` text into an AST, which is
+A hand-written line scanner turns `.ged` text into an AST, which is
 validated against schemas derived from the official GEDCOM 5.5.1 and 7.0
 specifications: structure, cardinality, and payload types. `GedcomDocument` is
 the entry point; `getErrors()` returns structural diagnostics.
@@ -52,7 +52,7 @@ be hand-edited. `src/schemes/g551validation.json` has no generator — GEDCOM 5.
 is only published as prose, so that schema is maintained by hand and a 5.5.1 fix
 means editing it directly.
 
-Runtime dependencies are `chevrotain` and `ts-brand`. Requires Node.js 22 or
+It has no runtime dependencies. Requires Node.js 22 or
 newer when used directly in Node.js.
 
 ### `packages/language-service` — `@domorium/language-service`

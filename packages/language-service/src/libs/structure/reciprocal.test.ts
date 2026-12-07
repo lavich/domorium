@@ -92,6 +92,17 @@ describe.each(HEADERS)(
       });
     });
 
+    it("refuses a removal of a husband whose xref is followed by text", () => {
+      const trailing = new GedcomLanguageService(
+        text.replace("1 HUSB @I1@", "1 HUSB @I1@ trailing"),
+      );
+
+      expect(trailing.removeStructure(at(base + 6), 0)).toMatchObject({
+        ok: false,
+        code: "reciprocal-pointer-unsupported",
+      });
+    });
+
     it("does not refuse a pointer that has no reciprocal", () => {
       const withSource = new GedcomLanguageService(
         [

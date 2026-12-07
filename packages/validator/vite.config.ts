@@ -10,8 +10,5 @@ export default defineConfig({
       formats: ["cjs", "es"], // какие форматы собирать
       fileName: (format) => (format === "es" ? `index.esm.js` : `index.cjs.js`),
     },
-    rollupOptions: {
-      external: ["chevrotain", "ts-brand"], // не бандлим зависимости
-    },
   },
 });

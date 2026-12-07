@@ -1,9 +1,10 @@
-import { Brand, make } from "ts-brand";
+declare const brand: unique symbol;
+type Brand<Name extends string> = string & { readonly [brand]: Name };
 
-export type GedcomTag = Brand<string, "GedcomTag">;
-export const GedcomTag = make<GedcomTag>();
-export type GedcomType = Brand<string, "GedcomType">;
-export const GedcomType = make<GedcomType>();
+export type GedcomTag = Brand<"GedcomTag">;
+export const GedcomTag = (value: string) => value as GedcomTag;
+export type GedcomType = Brand<"GedcomType">;
+export const GedcomType = (value: string) => value as GedcomType;
 
 export interface GedcomScheme {
   calendar: Record<GedcomTag, Calendar>;

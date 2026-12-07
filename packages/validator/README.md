@@ -181,8 +181,8 @@ const unresolved = errors.filter(
 | `VAL021`          | `ToleratedForm`         | a warning: a 5.5.1 multimedia `FORM` outside the standard's list that is a known file extension, such as `png` |
 | `unresolved-xref` | `UnresolvedXref`        | an xref naming no record of the required type                                                                  |
 | `invalid-level`   | `InvalidLevel`          | a level that cannot follow the line above it                                                                   |
-| `LEXER`           | `Lexer`                 | the text could not be tokenized                                                                                |
-| `PARSER`          | `Parser`                | the tokens could not be assembled into a tree                                                                  |
+| `LEXER`           | `Lexer`                 | part of a line, before its tag or after its xref, that cannot be read                                          |
+| `PARSER`          | `Parser`                | a line carries no level                                                                                        |
 
 ## Reading the tree
 
@@ -190,13 +190,14 @@ const unresolved = errors.filter(
 substructures in `children`. A node carries its line's tokens in a `tokens` map
 keyed by `TokenNames`, and which key holds the text is the thing to get right:
 
-| Token     | Written as    | Holds                                  |
-| --------- | ------------- | -------------------------------------- |
-| `LEVEL`   | `1`           | The level, as it was written.          |
-| `POINTER` | `0 @I1@ INDI` | The xref a record declares for itself. |
-| `TAG`     | `1 NAME`      | The tag.                               |
-| `XREF`    | `1 FAMC @F1@` | An xref a line points at.              |
-| `VALUE`   | `1 NAME Lisa` | A payload that is not a pointer.       |
+| Token        | Written as         | Holds                                                         |
+| ------------ | ------------------ | ------------------------------------------------------------- |
+| `LEVEL`      | `1`                | The level, as it was written.                                 |
+| `POINTER`    | `0 @I1@ INDI`      | The xref a record declares for itself.                        |
+| `TAG`        | `1 NAME`           | The tag.                                                      |
+| `XREF`       | `1 FAMC @F1@`      | An xref a line points at.                                     |
+| `VALUE`      | `1 NAME Lisa`      | A payload that is not a pointer.                              |
+| `UNREADABLE` | `1 HUSB @I1@ junk` | What follows an xref, which nothing may; reported as `LEXER`. |
 
 `POINTER` and `XREF` are the pair worth reading twice: a record's own xref is
 never in `XREF`, and a pointer payload is never in `VALUE`.

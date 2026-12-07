@@ -1,4 +1,4 @@
-export { TokenNames } from "./parser/lexer";
+export { TokenNames } from "./parser/ast";
 export { escapePayload, unescapePayload } from "./payload/escape";
 export { filePathProblem, type FilePathProblem } from "./payload/filePath";
 export { KNOWN_FILE_EXTENSIONS } from "./payload/fileExtensions";
