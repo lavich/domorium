@@ -4,9 +4,10 @@ All notable changes to `@domorium/validator` are documented here.
 
 ## Unreleased
 
-- **`chevrotain` is no longer a dependency.** A line is read by a scanner of
-  its own, which builds the syntax tree in one pass. A well-formed line reads
-  exactly as before.
+- **No runtime dependencies.** A line is read by a scanner of its own, which
+  builds the syntax tree in one pass, so `chevrotain` is gone; a well-formed
+  line reads exactly as before. `ts-brand` is gone too: the branded tag and
+  schema type are declared in the package.
 - **A malformed line reads as what it says.** An xref with text after it keeps
   its xref, and the text is held in a new token, `TokenNames.UNREADABLE`, and
   reported as `LEXER`, where it used to be read as a second tag that replaced

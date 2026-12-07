@@ -52,7 +52,7 @@ be hand-edited. `src/schemes/g551validation.json` has no generator — GEDCOM 5.
 is only published as prose, so that schema is maintained by hand and a 5.5.1 fix
 means editing it directly.
 
-The only runtime dependency is `ts-brand`. Requires Node.js 22 or
+It has no runtime dependencies. Requires Node.js 22 or
 newer when used directly in Node.js.
 
 ### `packages/language-service` — `@domorium/language-service`

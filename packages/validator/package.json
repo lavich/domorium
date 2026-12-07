@@ -56,9 +56,6 @@
     "test": "vitest",
     "prepack": "npm run build"
   },
-  "dependencies": {
-    "ts-brand": "^0.2.0"
-  },
   "devDependencies": {
     "tsx": "^4.23.15"
   }
