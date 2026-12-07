@@ -1,5 +1,5 @@
 import type { ASTNode, ASTToken } from "../parser";
-import { TokenNames } from "../parser/lexer";
+import { TokenNames } from "../parser/ast";
 import { filePathProblem, type FilePathProblem } from "../payload/filePath";
 import type { GedcomScheme, GedcomType } from "../schemes/schema-types";
 import { GedcomTag } from "../schemes/schema-types";

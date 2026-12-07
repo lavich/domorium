@@ -2,6 +2,19 @@
 
 All notable changes to `@domorium/validator` are documented here.
 
+## Unreleased
+
+- **`chevrotain` is no longer a dependency.** A line is read by a scanner of
+  its own, which builds the syntax tree in one pass. A well-formed line reads
+  exactly as before.
+- **A malformed line reads as what it says.** An xref with text after it keeps
+  its xref and the text is reported as unreadable, where the text used to be
+  read as a second tag that replaced the first; of several numbers at the start of a line the first is the level, not
+  the last; a line or paragraph separator (U+2028, U+2029) is part of a value
+  rather than an unreadable character.
+- **An unreadable line in a file ended with LF-CR is reported on its own
+  line**, where each LF-CR used to count as two.
+
 ## 2.3.0
 
 - **What a structure may hold is answered without a document edit.**

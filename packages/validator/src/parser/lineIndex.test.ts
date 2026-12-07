@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { createLineIndex, offsetToPosition } from "./lineIndex";
-import { ConfigurableLexer } from "./lexer";
 
 describe("offsetToPosition", () => {
   it("maps offsets on the first line", () => {
@@ -35,42 +34,6 @@ describe("offsetToPosition", () => {
     const index = createLineIndex("");
 
     expect(offsetToPosition(index, 0)).toEqual({ line: 0, character: 0 });
-  });
-
-  // The syntax tree is about to carry offsets instead of line/character pairs,
-  // and every consumer keeps reading line/character. Converting one to the
-  // other has to agree with the lexer exactly, on every token, or diagnostics
-  // land on the wrong text.
-  it("agrees with the lexer's own line and character for every token", () => {
-    const text =
-      "0 HEAD\r\n" +
-      "1 GEDC\n" +
-      "2 VERS 7.0\n" +
-      "0 @I1@ INDI\n" +
-      "1 NAME Ada /Lovelace/\n" +
-      "1 NOTE A note that\n" +
-      "2 CONT continues on the next line\n" +
-      "0 @F1@ FAM\n" +
-      "1 HUSB @I1@\n" +
-      "0 TRLR\n";
-    const index = createLineIndex(text);
-    const { tokens } = new ConfigurableLexer({ zeroBased: true }).tokenize(
-      text,
-    );
-
-    expect(tokens.length).toBeGreaterThan(20);
-    for (const token of tokens) {
-      expect({
-        start: offsetToPosition(index, token.startOffset),
-        end: offsetToPosition(
-          index,
-          (token.endOffset ?? token.startOffset) + 1,
-        ),
-      }).toEqual({
-        start: { line: token.startLine, character: token.startColumn },
-        end: { line: token.endLine, character: (token.endColumn ?? 0) + 1 },
-      });
-    }
   });
 });
 

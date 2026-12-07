@@ -60,8 +60,8 @@ The Obsidian plugin is developed and released from
 The interesting part is that the language intelligence exists once, and each
 editor is a thin adapter over it.
 
-- **A real parser, not regular expressions.** A Chevrotain lexer and parser turn
-  `.ged` text into an AST with resolved cross-reference pointers.
+- **A real parser, not regular expressions.** A line scanner turns `.ged`
+  text into an AST with resolved cross-reference pointers.
 - **The GEDCOM 7 schema is generated from the specification**, not transcribed by
   hand — `npm run generate -w packages/validator` derives it from the upstream
   FamilySearch GEDCOM 7 release. GEDCOM 5.5.1 is only published as prose, so that

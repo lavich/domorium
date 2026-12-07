@@ -1,7 +1,6 @@
 import { GedcomError, GedcomErrorCode } from "../types/errors";
 import { ASTNode } from "../parser";
 import { buildAst } from "../parser/ast";
-import { ConfigurableLexer, TokenNames } from "../parser/lexer";
 import { GedcomValidator } from "../validator";
 import { GedcomScheme, GedcomTag, GedcomType } from "../schemes/schema-types";
 import { RuleNode } from "../validator/rule-node";
@@ -76,55 +75,16 @@ export class GedcomDocument {
   private extensions: ExtensionContext = emptyExtensions();
 
   private parseGedcom(input: string) {
-    const gedcomLexer = new ConfigurableLexer({ zeroBased: true });
-    const lexingResult = gedcomLexer.tokenize(input);
+    const result = buildAst(input);
     this.errors = [];
-
-    // A stumble before the line's tag leaves its structure unknown, so what the
-    // lexer reads on from there is a fragment rather than the file's own tag. A
-    // stumble after the tag is only a junk tail: the line is read, and its xref
-    // is what rename works from. See #234.
-    const tagColumns = new Map<number, number>();
-    lexingResult.tokens.forEach((token) => {
-      if (token.tokenType.name !== TokenNames.TAG) {
-        return;
-      }
-      const line = token.startLine ?? 0;
-      const column = token.startColumn ?? 0;
-      tagColumns.set(line, Math.min(tagColumns.get(line) ?? column, column));
-    });
-
-    const unreadable = new Set<number>();
-    const reported = new Set<number>();
-    lexingResult.errors.forEach((error) => {
-      const line = error.line ?? 0;
-      const column = error.column ?? 0;
-      if (column < (tagColumns.get(line) ?? Infinity)) {
-        unreadable.add(line);
-      }
-      if (reported.has(line)) {
-        return;
-      }
-      reported.add(line);
+    result.unreadable.forEach(({ text, range }) => {
       this.errors.push({
         code: GedcomErrorCode.Lexer,
-        message: unreadableLine(
-          input.slice(error.offset, error.offset + error.length),
-        ),
-        range: {
-          start: { line, character: column },
-          end: { line, character: column + error.length },
-        },
+        message: unreadableLine(text),
+        range,
         level: "warning",
       });
     });
-
-    const tokens = unreadable.size
-      ? lexingResult.tokens.filter(
-          (token) => !unreadable.has(token.startLine ?? -1),
-        )
-      : lexingResult.tokens;
-    const result = buildAst(tokens, input);
     result.malformed.forEach((node) => {
       this.errors.push({
         code: GedcomErrorCode.Parser,

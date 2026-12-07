@@ -1,6 +1,12 @@
-import type { IToken } from "@chevrotain/types";
-import { TokenNames } from "./lexer";
 import { createLineIndex, offsetToPosition, type LineIndex } from "./lineIndex";
+
+export enum TokenNames {
+  LEVEL = "LEVEL",
+  POINTER = "POINTER",
+  TAG = "TAG",
+  XREF = "XREF",
+  VALUE = "VALUE",
+}
 
 interface Position {
   line: number;
@@ -76,12 +82,24 @@ class Node implements ASTNode {
   }
 }
 
+/** Where a line stops being readable, and the characters that stop it. */
+export interface Unreadable {
+  text: string;
+  range: Range;
+}
+
 export interface AstResult {
   nodes: ASTNode[];
   pointers: Map<string, ASTNode[]>;
   xrefs: Map<string, ASTToken[]>;
   /** Lines that carry no level, which GEDCOM requires on every line. */
   malformed: ASTNode[];
+  /**
+   * Lines read only as far as something no part of a line can be. Before the
+   * tag that leaves the line unknown, and it makes no node; after an xref the
+   * line is kept.
+   */
+  unreadable: Unreadable[];
 }
 
 /**
@@ -102,79 +120,169 @@ export function resolveValue(node: ASTNode): string {
   return value;
 }
 
+const TAB = 0x09;
+const LF = 0x0a;
+const CR = 0x0d;
+const SPACE = 0x20;
+const AT = 0x40;
+const BYTE_ORDER_MARK = 0xfeff;
+
+const isBlank = (code: number) => code === SPACE || code === TAB;
+const isDigit = (code: number) => code >= 0x30 && code <= 0x39;
+const isWord = (code: number) =>
+  isDigit(code) ||
+  (code >= 0x41 && code <= 0x5a) ||
+  (code >= 0x61 && code <= 0x7a) ||
+  code === 0x5f;
+
+type LineTokens = Partial<Record<TokenNames, ASTToken>>;
+
+interface ScannedLine {
+  tokens: LineTokens;
+  /** Offset from which the rest of the line cannot be read. */
+  stumble?: number;
+}
+
+class LineScanner {
+  constructor(
+    private readonly text: string,
+    private readonly lines: LineIndex,
+  ) {}
+
+  /** A GEDCOM line is `level [@pointer@] TAG [value]`. */
+  scan(start: number, end: number): ScannedLine {
+    const tokens: LineTokens = {};
+    const take = (name: TokenNames, from: number, to: number): number => {
+      tokens[name] = new Token(
+        name,
+        this.text.slice(from, to),
+        from,
+        to,
+        this.lines,
+      );
+      return to;
+    };
+
+    let at = this.skip(start, end, isBlank);
+    const levelEnd = this.skip(at, end, isDigit);
+    if (levelEnd > at) {
+      at = this.skip(take(TokenNames.LEVEL, at, levelEnd), end, isBlank);
+    }
+
+    if (at < end && this.text.charCodeAt(at) === AT) {
+      const pointerEnd = this.pointerEnd(at, end);
+      if (pointerEnd < 0) {
+        return { tokens: {}, stumble: at };
+      }
+      at = this.skip(take(TokenNames.POINTER, at, pointerEnd), end, isBlank);
+    }
+
+    const tagEnd = this.skip(at, end, isWord);
+    if (tagEnd === at) {
+      return at === end ? { tokens } : { tokens: {}, stumble: at };
+    }
+    at = take(TokenNames.TAG, at, tagEnd);
+
+    // Exactly one space delimits a tag from its value; the rest belong to the
+    // value.
+    if (at < end && isBlank(this.text.charCodeAt(at))) {
+      at += 1;
+    }
+    if (at === end) {
+      return { tokens };
+    }
+
+    // A text payload cannot begin with a lone `@`, so a payload that begins
+    // with an xref is one, whatever follows it.
+    const xrefEnd = this.pointerEnd(at, end);
+    if (xrefEnd < 0) {
+      take(TokenNames.VALUE, at, end);
+      return { tokens };
+    }
+    const rest = this.skip(take(TokenNames.XREF, at, xrefEnd), end, isBlank);
+    return rest === end ? { tokens } : { tokens, stumble: rest };
+  }
+
+  private skip(from: number, end: number, accepts: (code: number) => boolean) {
+    let at = from;
+    while (at < end && accepts(this.text.charCodeAt(at))) {
+      at += 1;
+    }
+    return at;
+  }
+
+  private pointerEnd(from: number, end: number): number {
+    if (this.text.charCodeAt(from) !== AT) {
+      return -1;
+    }
+    const nameEnd = this.skip(from + 1, end, isWord);
+    return nameEnd > from + 1 &&
+      nameEnd < end &&
+      this.text.charCodeAt(nameEnd) === AT
+      ? nameEnd + 1
+      : -1;
+  }
+}
+
 /**
- * Builds the syntax tree straight from the token stream.
- *
- * There is no grammar to speak of: a GEDCOM line is
- * `level [@xref@] TAG [value]`, and the lexer's modes already decide which is
- * which. A parse tree in between was a second pass over 2.8 million tokens
- * for a 15.6 MB document, and building the real tree from it a third — 543 ms
- * and much of another 828 ms, to add nothing the tokens did not already say.
- *
- * Lines are found by offset against the line index rather than by looking for
- * a level, so a line that has no level still becomes a node and is reported,
- * instead of ending the parse and taking the rest of the document with it.
+ * Builds the syntax tree a line at a time. Lines come from the line index, so
+ * a line that has no level still becomes a node and is reported, instead of
+ * ending the parse and taking the rest of the document with it.
  */
-export function buildAst(tokens: IToken[], text: string): AstResult {
+export function buildAst(text: string): AstResult {
   const lines = createLineIndex(text);
+  const scanner = new LineScanner(text, lines);
   const nodes: ASTNode[] = [];
   const malformed: ASTNode[] = [];
+  const unreadable: Unreadable[] = [];
 
-  // Tokens come in ascending offset order, so the line they belong to is
-  // found by walking the index forward rather than searching it per token.
-  let line = 0;
-  const lineOf = (offset: number): number => {
-    while (line + 1 < lines.length && offset >= lines[line + 1]) {
-      line += 1;
-    }
-    return line;
-  };
-
-  let index = 0;
-  while (index < tokens.length) {
-    const lineNumber = lineOf(tokens[index].startOffset);
-    const lineTokens: Partial<Record<TokenNames, ASTToken>> = {};
-    const start = tokens[index].startOffset;
-    let end = start;
-
-    while (
-      index < tokens.length &&
-      lineOf(tokens[index].startOffset) === lineNumber
-    ) {
-      const token = tokens[index];
-      const endOffset = (token.endOffset ?? token.startOffset) + 1;
-      // Last token of a name wins, as the parse tree's did.
-      lineTokens[token.tokenType.name as TokenNames] = new Token(
-        token.tokenType.name as TokenNames,
-        token.image,
-        token.startOffset,
-        endOffset,
-        lines,
-      );
-      if (endOffset > end) {
-        end = endOffset;
-      }
-      index += 1;
+  for (let line = 0; line < lines.length; line += 1) {
+    // Skipped rather than stripped from the text, so that every offset after
+    // it stays truthful. Elsewhere U+FEFF is an ordinary character.
+    const start =
+      line === 0 && text.charCodeAt(0) === BYTE_ORDER_MARK ? 1 : lines[line];
+    let end = line + 1 < lines.length ? lines[line + 1] : text.length;
+    while (end > start && isLineBreak(text.charCodeAt(end - 1))) {
+      end -= 1;
     }
 
-    const levelValue = lineTokens.LEVEL?.value;
+    const { tokens, stumble } = scanner.scan(start, end);
+    if (stumble !== undefined) {
+      unreadable.push({
+        text: text.slice(stumble, end),
+        range: {
+          start: offsetToPosition(lines, stumble),
+          end: offsetToPosition(lines, end),
+        },
+      });
+    }
+
+    const found = Object.values(tokens);
+    if (found.length === 0) {
+      continue;
+    }
+    const level = tokens.LEVEL?.value;
     const node = new Node(
-      levelValue !== undefined ? parseInt(levelValue, 10) : 0,
-      start,
-      end,
-      lineTokens,
+      level !== undefined ? parseInt(level, 10) : 0,
+      found[0].startOffset,
+      found[found.length - 1].endOffset,
+      tokens,
       lines,
     );
     nodes.push(node);
-    if (levelValue === undefined) {
+    if (level === undefined) {
       malformed.push(node);
     }
   }
 
-  return buildHierarchy(nodes, malformed);
+  return { ...buildHierarchy(nodes), malformed, unreadable };
 }
 
-function buildHierarchy(nodes: ASTNode[], malformed: ASTNode[]): AstResult {
+const isLineBreak = (code: number) => code === LF || code === CR;
+
+function buildHierarchy(
+  nodes: ASTNode[],
+): Pick<AstResult, "nodes" | "pointers" | "xrefs"> {
   const stack: ASTNode[] = [];
   const result: ASTNode[] = [];
   const pointers = new Map<string, ASTNode[]>();
@@ -221,5 +329,5 @@ function buildHierarchy(nodes: ASTNode[], malformed: ASTNode[]): AstResult {
     stack.push(node);
   }
 
-  return { nodes: result, pointers, xrefs, malformed };
+  return { nodes: result, pointers, xrefs };
 }

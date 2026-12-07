@@ -181,8 +181,8 @@ const unresolved = errors.filter(
 | `VAL021`          | `ToleratedForm`         | a warning: a 5.5.1 multimedia `FORM` outside the standard's list that is a known file extension, such as `png` |
 | `unresolved-xref` | `UnresolvedXref`        | an xref naming no record of the required type                                                                  |
 | `invalid-level`   | `InvalidLevel`          | a level that cannot follow the line above it                                                                   |
-| `LEXER`           | `Lexer`                 | the text could not be tokenized                                                                                |
-| `PARSER`          | `Parser`                | the tokens could not be assembled into a tree                                                                  |
+| `LEXER`           | `Lexer`                 | a line holds something before its tag that no part of a line can be                                            |
+| `PARSER`          | `Parser`                | a line carries no level                                                                                        |
 
 ## Reading the tree
 

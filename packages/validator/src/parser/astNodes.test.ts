@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildAst, resolveValue } from "./ast";
-import { ConfigurableLexer } from "./lexer";
 
 function parseGedcom(input: string) {
-  const lexingResult = new ConfigurableLexer({ zeroBased: true }).tokenize(
-    input,
-  );
-  return buildAst(lexingResult.tokens, input);
+  return buildAst(input);
 }
 
 describe("syntax tree", () => {
