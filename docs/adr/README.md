@@ -18,7 +18,7 @@ number.
 | [0004](0004-standard-semantic-token-vocabulary.md)        | Use the standard LSP semantic token vocabulary                      | Accepted                                                                                                                    |
 | [0005](0005-obsidian-plugin-separate-repository.md)       | Keep the Obsidian plugin in its own repository                      | Accepted                                                                                                                    |
 | [0006](0006-domorium-product-identity.md)                 | Use Domorium as the product identity                                | Accepted                                                                                                                    |
-| [0007](0007-present-editor-products-as-gedcom.md)         | Present editor products as GEDCOM                                   | Accepted                                                                                                                    |
+| [0007](0007-present-editor-products-as-gedcom.md)         | Present editor products as GEDCOM                                   | Superseded by [0019](0019-present-editor-products-as-domorium.md)                                                           |
 | [0008](0008-extension-tag-validation.md)                  | Accept extension tags and leave their subtrees unvalidated          | Accepted                                                                                                                    |
 | [0009](0009-gedcom-version-resolution.md)                 | Resolve the GEDCOM version by longest match                         | Accepted                                                                                                                    |
 | [0010](0010-two-form-structures-in-5-5-1.md)              | Model a 5.5.1 structure written two ways as one structure           | Accepted                                                                                                                    |
@@ -30,6 +30,7 @@ number.
 | [0016](0016-one-look-across-the-domain.md)                | Wear one palette and one header across the domain                   | Accepted                                                                                                                    |
 | [0017](0017-page-scripts-may-ask-a-third-party.md)        | Let a page script ask a third party for public data, on fixed terms | Accepted                                                                                                                    |
 | [0018](0018-adrs-for-architecture-specs-for-behaviour.md) | Keep ADRs for architecture; a behaviour contract lives in its spec  | Accepted                                                                                                                    |
+| [0019](0019-present-editor-products-as-domorium.md)       | Present editor products as Domorium                                 | Accepted                                                                                                                    |
 
 ## What belongs in an ADR
 

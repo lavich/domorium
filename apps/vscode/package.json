@@ -1,7 +1,7 @@
 {
   "name": "gedcom",
   "license": "MIT",
-  "displayName": "GEDCOM",
+  "displayName": "Domorium",
   "description": "GEDCOM language support by Domorium. Edit files with autocomplete, validation, navigation, and semantic highlighting",
   "publisher": "domorium",
   "version": "1.9.0",
