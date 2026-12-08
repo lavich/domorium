@@ -2,6 +2,17 @@
 
 All notable changes to the GEDCOM extension by Domorium are documented here.
 
+## 1.10.0
+
+- **The extension is named Domorium** in the Marketplace and the Extensions
+  view. Its ID, `domorium.gedcom`, is unchanged, so it updates in place.
+- **A malformed line reads as what it says.** Text after an xref is one
+  problem that covers that text, where it used to be taken for a second tag;
+  `1 2 NAME` is reported as a line that cannot be read rather than as level 2.
+  The problem quotes the word it stops at.
+- **A line that cannot be read is reported on its own line** in a file ended
+  with LF-CR, where each LF-CR used to count as two.
+
 ## 1.9.0
 
 - **A missing trailer or header can be added from the light bulb.** _Add

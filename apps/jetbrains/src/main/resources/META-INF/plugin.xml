@@ -33,6 +33,13 @@
     ]]></description>
 
     <change-notes><![CDATA[
+    <h2>1.11.0</h2>
+    <ul>
+      <li><b>The plugin is named Domorium</b> in JetBrains Marketplace and in Settings&nbsp;&rarr; Plugins. Its ID, <code>domorium.gedcom</code>, is unchanged, so it updates in place</li>
+      <li><b>A malformed line reads as what it says.</b> Text after an xref is one problem that covers that text, where it used to be taken for a second tag; <code>1 2 NAME</code> is reported as a line that cannot be read rather than as level 2. The problem quotes the word it stops at</li>
+      <li><b>A line that cannot be read is reported on its own line</b> in a file ended with LF-CR, where each LF-CR used to count as two</li>
+    </ul>
+
     <h2>1.10.0</h2>
     <ul>
       <li><b>A missing trailer or header can be added with Alt+Enter.</b> <i>Add trailer</i> writes <code>0 TRLR</code> at the end of the file; <i>Add a GEDCOM 7.0 header</i> writes <code>0 HEAD</code>, <code>1 GEDC</code>, <code>2 VERS 7.0</code> before the first record. The missing trailer is now marked on the last line rather than the first</li>
