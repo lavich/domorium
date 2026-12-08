@@ -2,7 +2,7 @@
 
 All notable changes to `@domorium/validator` are documented here.
 
-## Unreleased
+## 2.4.0
 
 - **No runtime dependencies.** A line is read by a scanner of its own, which
   builds the syntax tree in one pass, so `chevrotain` is gone; a well-formed
