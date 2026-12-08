@@ -66,7 +66,7 @@ describe("the site's pages", () => {
     }
   });
 
-  it("leads the platform pages with GEDCOM and the platform", () => {
+  it("leads the platform pages with Domorium and the platform, and names GEDCOM", () => {
     const platforms = [
       [PATHS.vscode, "Visual Studio Code"],
       [PATHS.obsidian, "Obsidian"],
@@ -74,7 +74,8 @@ describe("the site's pages", () => {
     ] as const;
     for (const [path, platform] of platforms) {
       const page = pageAt(path);
-      expect(page?.title, path).toMatch(/^GEDCOM for/);
+      expect(page?.title, path).toMatch(/^Domorium for/);
+      expect(page?.title, path).toContain("GEDCOM");
       expect(page?.title, path).toContain(platform);
     }
   });
