@@ -278,6 +278,28 @@ describe("code actions", () => {
     );
   });
 
+  it("does not offer a level fix on a line whose pointer is unresolved", () => {
+    const service = new GedcomLanguageService(
+      [
+        "0 HEAD",
+        "1 GEDC",
+        "2 VERS 7.0",
+        "0 @I1@ INDI",
+        "0 @F1@ FAM",
+        "2 HUSB @F1@",
+        "0 TRLR",
+      ].join("\n"),
+      1,
+    );
+    const diagnostic = service
+      .getDiagnostics()
+      .find(({ code }) => code === "invalid-level")!;
+
+    expect(service.getCodeActions(diagnostic.range, [diagnostic], 1)).toEqual(
+      [],
+    );
+  });
+
   it("creates bare records only when the inserted record revalidates", () => {
     const v7 = new GedcomLanguageService(
       [
@@ -488,6 +510,30 @@ describe("code actions", () => {
     const elapsed = performance.now() - started;
 
     expect(Array.isArray(actions) && actions.length).toBeGreaterThan(6000);
+    expect(elapsed).toBeLessThan(2000);
+  }, 120_000);
+
+  it("answers every invalid level of a large document in one request", () => {
+    const lines = ["0 HEAD", "1 GEDC", "2 VERS 7.0"];
+    for (let i = 1; i <= 2000; i += 1) {
+      lines.push(`0 @I${i}@ INDI`, "2 NAME Homer /Simpson/");
+    }
+    lines.push("0 TRLR");
+    const service = new GedcomLanguageService(lines.join("\n") + "\n", 1);
+    const diagnostics = service
+      .getDiagnostics()
+      .filter(({ code }) => code === "invalid-level");
+    const everything = {
+      start: { line: 0, character: 0 },
+      end: { line: 1_000_000, character: 0 },
+    };
+
+    const started = performance.now();
+    const actions = service.getCodeActions(everything, diagnostics, 1);
+    const elapsed = performance.now() - started;
+
+    expect(diagnostics).toHaveLength(2000);
+    expect(Array.isArray(actions) && actions.length).toBe(2000);
     expect(elapsed).toBeLessThan(2000);
   }, 120_000);
 });

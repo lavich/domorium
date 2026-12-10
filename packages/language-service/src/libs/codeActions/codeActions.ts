@@ -1,5 +1,6 @@
 import {
   GedcomDocument,
+  GedcomErrorCode,
   type ASTNode,
   type GedcomDialect,
 } from "@domorium/validator";
@@ -64,7 +65,7 @@ export function getCodeActions(
     if (
       diagnostic.code === "invalid-level" &&
       diagnostic.data?.expectedLevel !== undefined &&
-      isSafeLevelFix(context.text, diagnostic)
+      isSafeLevelFix(context, shared, diagnostic)
     ) {
       return [
         {
@@ -88,14 +89,31 @@ export function getCodeActions(
 }
 
 interface SharedLookups {
+  documentLines: () => string[];
+  recordStarts: () => number[];
+  unresolvedLines: () => Set<number>;
   trailerLine: () => number;
   candidates: (recordTag: string) => string[];
   byXref: () => Map<string, ASTNode>;
 }
 
 function sharedLookups(context: CodeActionContext): SharedLookups {
+  const documentLines = once(() => lines(context.text));
+  const recordStarts = once(() =>
+    documentLines().flatMap((line, index) =>
+      /^\s*0(?:\s|$)/u.test(line) ? [index] : [],
+    ),
+  );
+  const unresolvedLines = once(
+    () =>
+      new Set(
+        context.currentDiagnostics
+          .filter(({ code }) => code === "unresolved-xref")
+          .map(({ range }) => range.start.line),
+      ),
+  );
   const trailerLine = once(() =>
-    lines(context.text).findIndex((line) => /^0\s+TRLR(?:\s|$)/u.test(line)),
+    documentLines().findIndex((line) => /^0\s+TRLR(?:\s|$)/u.test(line)),
   );
   const byXref = once(
     () =>
@@ -119,7 +137,14 @@ function sharedLookups(context: CodeActionContext): SharedLookups {
     }
     return ids;
   };
-  return { trailerLine, candidates, byXref };
+  return {
+    documentLines,
+    recordStarts,
+    unresolvedLines,
+    trailerLine,
+    candidates,
+    byXref,
+  };
 }
 
 function once<T>(compute: () => T): () => T {
@@ -245,25 +270,58 @@ export function overlaps(left: Range, right: Range): boolean {
   );
 }
 
-function isSafeLevelFix(text: string, diagnostic: Diagnostic): boolean {
+function isSafeLevelFix(
+  context: CodeActionContext,
+  shared: SharedLookups,
+  diagnostic: Diagnostic,
+): boolean {
   const expectedLevel = diagnostic.data?.expectedLevel;
-  if (expectedLevel === undefined) {
+  const documentLines = shared.documentLines();
+  const lineIndex = diagnostic.range.start.line;
+  const line = documentLines[lineIndex];
+  if (
+    expectedLevel === undefined ||
+    line === undefined ||
+    shared.unresolvedLines().has(lineIndex)
+  ) {
     return false;
   }
-  const documentLines = lines(text);
-  const line = documentLines[diagnostic.range.start.line];
-  if (line === undefined) {
-    return false;
-  }
-  documentLines[diagnostic.range.start.line] =
+  const starts = shared.recordStarts();
+  const first = starts[lowerBound(starts, lineIndex) - 1] ?? 0;
+  const next =
+    starts[lowerBound(starts, lineIndex + 1)] ?? documentLines.length;
+
+  const record = documentLines.slice(first, next);
+  record[lineIndex - first] =
     line.slice(0, diagnostic.range.start.character) +
     String(expectedLevel) +
     line.slice(diagnostic.range.end.character);
 
   return !new GedcomDocument()
-    .createDocument(documentLines.join(terminatorOf(text)))
+    .createDocument(record.join(terminatorOf(context.text)), {
+      fragment: true,
+      dialect: context.dialect,
+    })
     .getErrors()
-    .some((error) => error.range.start.line === diagnostic.range.start.line);
+    .some(
+      (error) =>
+        error.code !== GedcomErrorCode.UndeterminedVersion &&
+        error.range.start.line === lineIndex - first,
+    );
+}
+
+function lowerBound(sorted: number[], value: number): number {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (sorted[middle] < value) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
 }
 
 function comparePosition(
