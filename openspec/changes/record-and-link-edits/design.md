@@ -1,6 +1,6 @@
 ## Context
 
-`addStructure`, `setValue`, `removeStructure` and `moveStructure` live in `packages/language-service/src/libs/structure/`; each gates on the version and the dialect (`gate`, `edit.ts:43`), builds lines (`linesOf`), and revalidates through `verify` (`edit.ts:285`), which counts diagnostics by code before and after inside the scope structure and refuses a new error. Pointers the standard pairs are refused up front by `hasReciprocal` (`reciprocal.ts`). `removeStructure` refuses a record (`edit.ts`, `record-edit-unsupported`). The quick fix that creates a record writes one line before the trailer (`codeActions.ts`, `unresolvedXrefActions`). See proposal.md for why.
+`addStructure`, `setValue`, `removeStructure` and `moveStructure` live in `packages/language-service/src/libs/structure/`; each gates on the version and the dialect (`gate`), builds lines (`linesOf`), and revalidates through `verify`, which counts diagnostics by code before and after inside the scope structure and refuses a new error. Pointers the standard pairs are refused up front by `hasReciprocal` (`reciprocal.ts`). `removeStructure` refuses a record (`edit.ts`, `record-edit-unsupported`). The quick fix that creates a record writes one line before the trailer (`codeActions.ts`, `unresolvedXrefActions`). See proposal.md for why.
 
 The AST gives each line, its payload tokens (`POINTER` for a declaration, `XREF` for a pointer) and its subtree. The reference index is not enough here: it lists only standard record declarations (`isRecordDeclaration`, `gedcomDocument.ts:349`), so an extension record such as `0 @X1@ _CUSTOM` and a pointer at an undefined tag are not in it.
 
@@ -28,11 +28,11 @@ Behaviour decisions are in the specs; none is an architecture decision, so there
 
 New files `libs/structure/createRecord.ts`, `deleteRecord.ts` and `link.ts` call helpers exported from `edit.ts` (`linesOf`, `inputRefusal`, `reciprocalIn`, `verify`, `insertAfter`) and from `locate.ts`; the class gets four thin methods. A shared `xrefs.ts` holds the one scan of the AST that allocation, deletion and unlinking use. Tests are `createRecord.test.ts`, `deleteRecord.test.ts` and `link.test.ts`; `records.test.ts` is taken by the record-opening-line value. Alternative: add to `edit.ts`, which is already 460 lines.
 
-### `verify` can take the whole document as its scope, and the lines a deletion removes
+### `verify` can take the whole document as its scope, and count by message
 
 `verify` accepts `ASTNode | undefined`; `undefined` compares the whole document, as a `HEAD` scope does today, and `first` and `oldLast` are no longer read from the scope node. A created record has no node, and delete and link touch two records. The cost is the parse `verify` already makes. Alternative: verify each touched record and merge: more code for no gain, since the text is reparsed whole either way.
 
-Because `verify` counts diagnostics by code, a deletion that removes a record carrying one error and a pointer a required structure needs would trade one `VAL002` for another and pass. `verify` therefore takes the lines a deletion removes and drops the diagnostics that start on them from the counts before it compares; the diagnostics after the edit are counted as they are.
+Because `verify` counts diagnostics by code, a deletion that removes a record carrying one error and a pointer a required structure needs would trade one `VAL002` for another and pass. `verify` therefore takes the key it counts by; a deletion and an unlinking count by code and message (`byMessage`), so "missing NAME in SUBM" and "missing SUBM in HEAD" are two kinds. Validator messages carry no line numbers, so a line shift does not make a known problem look new. Alternative: drop the diagnostics on the removed lines before counting: the validator reports a missing `TRLR` on the last line, so deleting the last record was refused for it.
 
 ### The pairs are one table
 
@@ -44,7 +44,7 @@ The number is one more than the highest of the prefix among every `POINTER` toke
 
 ### A created record is written head first
 
-`linesOf` writes `<level> <tag>` and cannot write `0 @I2@ INDI`; `createRecord` writes the head with the identifier as `setValue` does (`edit.ts:414`), and runs each direct child through `policyFor([tag, child.tag])?.onAdd`, so a `NAME` given as `GIVN` and `SURN` is composed as `addStructure` composes it.
+`linesOf` writes `<level> <tag>` and cannot write `0 @I2@ INDI`; `createRecord` writes the head with the identifier as `setValue` does, and runs each direct child through `policyFor([tag, child.tag])?.onAdd`, so a `NAME` given as `GIVN` and `SURN` is composed as `addStructure` composes it.
 
 ### A record goes before the trailer
 
@@ -56,7 +56,7 @@ The lines to remove are the record's subtree and, for each `XREF` token the scan
 
 ### Linking writes the missing half only
 
-The edit is built from what is in the document: for each half absent, an insertion placed by the same sibling rule as `addStructure` (after the last line of that tag with its subtree, else after the parent's whole subtree, `edit.ts:378`, so a new `FAMS` lands at the end of the person's record). Both halves present gives an empty edit, so linking is idempotent and repairs a one-sided link. Unlinking removes every matching pointer line with its subtree, the person's event `FAMC` that names the family when the role is child, and keeps the person's `FAMS` while the family still names them in the other spouse role. The role names the pointer pair; the service never reads `SEX`. The person's side of a child link is the level-1 `FAMC`; an event `FAMC` pairs with the same `CHIL` but is neither written nor counted as a half by linking.
+The edit is built from what is in the document: for each half absent, an insertion placed by the same sibling rule as `addStructure` (after the last line of that tag with its subtree, else after the parent's whole subtree; so a new `FAMS` lands at the end of the person's record). Both halves present gives an empty edit, so linking is idempotent and repairs a one-sided link. Unlinking removes every matching pointer line with its subtree, the person's event `FAMC` that names the family when the role is child, and keeps the person's `FAMS` while the family still names them in the other spouse role. The role names the pointer pair; the service never reads `SEX`. The person's side of a child link is the level-1 `FAMC`; an event `FAMC` pairs with the same `CHIL` but is neither written nor counted as a half by linking.
 
 ### One new refusal code
 
@@ -64,7 +64,7 @@ The edit is built from what is in the document: for each half absent, an inserti
 
 ### The quick fix writes the other half in its one insertion
 
-The creation action's text becomes the record line and one half line for every usage of the missing identifier, in one insertion. The usages come from the reference index (`index.get(xref).usages`, whose pointer tags the pair table covers), each with the owner read as the top-level ancestor of its line. `FAMC` usages give the new `FAM` a `CHIL` each; `CHIL` usages give the new `INDI` a `FAMC` each; `HUSB` and `WIFE` usages a `FAMS`. A single `FAMS` usage gives two actions, `HUSB` then `WIFE`, and two or more give none. Titles: `Create FAM record @F9@ linked from @I1@, @I2@` naming the owners in document order, with ` (husband)` or ` (wife)` after the `FAMS` owner; a pointer with no pair keeps `Create <TAG> record <xref>`. An alternative, that creation call `createRecord` and `linkFamily`, needs an edit context the code-action context does not have.
+The creation action's text becomes the record line and one half line for every usage of the missing identifier, in one insertion. The usages come from the reference index (`index.get(xref).usages`, whose pointer tags the pair table covers), each with the owner read as the top-level ancestor of its line. `FAMC` usages give the new `FAM` a `CHIL` each; `CHIL` usages give the new `INDI` a `FAMC` each; `HUSB` and `WIFE` usages a `FAMS`. A single `FAMS` usage gives two actions, `HUSB` then `WIFE`, and two or more give none. Titles: `Create FAM record @F9@ linked from @I1@, @I2@` naming each owner once in document order; a `FAMS` owner comes first with ` (husband)` or ` (wife)`, and its `HUSB` or `WIFE` line before the `CHIL` lines; a pointer with no pair keeps `Create <TAG> record <xref>`. A usage whose pair the created record cannot hold (a `FAMC` and a `CHIL` naming one missing identifier) is left out, and a pointer held by a record with no identifier gives no creation, since its half cannot be written. An alternative, that creation call `createRecord` and `linkFamily`, needs an edit context the code-action context does not have.
 
 ## Risks / Trade-offs
 
@@ -76,3 +76,12 @@ The creation action's text becomes the record line and one half line for every u
 - [Titles of the creation action change, and tests in three packages name them] → `language-service`, `language-server` and `codemirror` tests, the README example and the site photographs that show the title are updated in the tasks that change the action.
 - [A new `EditRefusalCode` value is a public type change] → additive; a minor release of `@domorium/language-service`.
 - [No check for a person who is their own ancestor] → out of scope; `docs/roadmap.md` keeps that direction.
+
+## Implementation
+
+- `verify` counts by message for deletions instead of taking the removed lines, which task 1.2 first named; the Decisions section above records the reason. The error-swap test lives in `deleteRecord.test.ts` with the other refusals.
+- `SEX` is an enumeration in 7.0 only, so the enumeration refusal of `createRecord` is tested in 7.0; the required-substructure refusal is tested in 5.5.1 (`REPO` needs a `NAME`) and the datatype refusal in 7.0.
+- No site photograph shows the title of a creation action (`vscode-2` shows the hover with "Quick Fix…", the editor poster the underline and the problems panel), so none is retaken.
+- `docs/roadmap.md` keeps `packages/mutations` as a direction and names the operations of `@domorium/language-service` as the first of them.
+- After review: `removeRuns` splits the text once, since `deleteRecord` of a source cited 20,000 times took 33 s; `createRecord` refuses a string that is not a GEDCOM tag; the pair and prefix tables are read with `Object.hasOwn`; the event-`FAMC` refusal names `unlinkFamily`, which removes it.
+- The title of a creation is not capped; a family named by many children gives a long title.

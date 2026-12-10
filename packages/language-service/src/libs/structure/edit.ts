@@ -76,7 +76,7 @@ export function fieldKind(
 
 // 5.5.1 continues an address with CONT alone, and a value its grammar does not
 // continue with CONC at all.
-function concatenates(
+export function concatenates(
   field: { lineBreaks: boolean } | undefined,
   tag: string,
 ): boolean {
@@ -122,7 +122,7 @@ function checkRefusal(
     : undefined;
 }
 
-function inputRefusal(
+export function inputRefusal(
   document: GedcomDocument,
   parent: ASTNode | readonly string[],
   parentPath: readonly string[],
@@ -160,7 +160,7 @@ export function payloadOf(
   return { raw: input.value ?? input.pointer ?? "", kind };
 }
 
-function linesOf(
+export function linesOf(
   context: EditContext,
   dialect: GedcomDialect,
   parentPath: readonly string[],
@@ -195,34 +195,46 @@ function linesOf(
   ];
 }
 
-function reciprocalIn(
+export function reciprocalIn(
   path: readonly string[],
   tag: string,
   input: StructureInput,
-): boolean {
-  return (
-    hasReciprocal(path, tag) ||
-    (input.children ?? []).some((child) =>
-      reciprocalIn([...path, tag], child.tag, child),
-    )
-  );
+): string[] | undefined {
+  if (hasReciprocal(path, tag)) {
+    return [...path, tag];
+  }
+  for (const child of input.children ?? []) {
+    const found = reciprocalIn([...path, tag], child.tag, child);
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
 }
 
-function reciprocalBeneath(node: ASTNode): boolean {
+function reciprocalBeneath(node: ASTNode): string[] | undefined {
   const path = structurePath(node);
-  return (
-    hasReciprocal(path.slice(0, -1), path[path.length - 1]) ||
-    node.children.some(reciprocalBeneath)
-  );
+  if (hasReciprocal(path.slice(0, -1), path[path.length - 1])) {
+    return path;
+  }
+  for (const child of node.children) {
+    const found = reciprocalBeneath(child);
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
 }
 
-const reciprocalRefusal = () =>
+export const reciprocalRefusal = (path: readonly string[]) =>
   refusal(
     "reciprocal-pointer-unsupported",
-    "A pointer the standard pairs with one on the other record cannot be written on one side only.",
+    path.length > 2
+      ? "The FAMC of an event pairs with a CHIL of the family: no operation writes it, and unlinkFamily removes it with the child's link."
+      : "A pointer the standard pairs with one on the other record is written on both by linkFamily and removed from both by unlinkFamily.",
   );
 
-function insertAfter(
+export function insertAfter(
   text: string,
   end: Position,
   lines: string[],
@@ -248,8 +260,8 @@ export function removeLines(
   text: string,
   startLine: number,
   endLine: number,
+  all: readonly string[] = text.split(LINE_TERMINATOR),
 ): TextEdit {
-  const all = text.split(LINE_TERMINATOR);
   if (endLine + 1 < all.length) {
     return {
       range: {
@@ -274,34 +286,46 @@ export function removeLines(
 const toDiagnostic = (error: { level: Diagnostic["severity"] }): Diagnostic =>
   ({ ...(error as object), severity: error.level }) as Diagnostic;
 
-function countByCode(diagnostics: Diagnostic[]): Map<string, number> {
+type Key = (diagnostic: Diagnostic) => string;
+
+const byCode: Key = (diagnostic) => diagnostic.code;
+
+/**
+ * A removal can take a record's own error away and add another of the same
+ * code elsewhere; counting by code alone would let the second pass.
+ */
+export const byMessage: Key = (diagnostic) =>
+  `${diagnostic.code} ${diagnostic.message}`;
+
+function countBy(diagnostics: Diagnostic[], key: Key): Map<string, number> {
   const counts = new Map<string, number>();
   for (const diagnostic of diagnostics) {
-    counts.set(diagnostic.code, (counts.get(diagnostic.code) ?? 0) + 1);
+    counts.set(key(diagnostic), (counts.get(key(diagnostic)) ?? 0) + 1);
   }
   return counts;
 }
 
-function verify(
+export function verify(
   context: EditContext,
   edits: TextEdit[],
-  scope: ASTNode,
+  scope: ASTNode | undefined,
+  key: Key = byCode,
 ): StructureEditResult | EditRefusal {
   const result = applied(context.text, edits);
   const next = new GedcomDocument()
     .createDocument(result.text, context.options)
     .getErrors()
     .map(toDiagnostic);
-  const whole = structurePath(scope)[0] === "HEAD";
-  const first = scope.range.start.line;
-  const oldLast = subtreeEnd(scope).range.end.line;
+  const whole = !scope || structurePath(scope)[0] === "HEAD";
+  const first = scope?.range.start.line ?? 0;
+  const oldLast = scope ? subtreeEnd(scope).range.end.line : 0;
   const within = (last: number) => (diagnostic: Diagnostic) =>
     whole ||
     (diagnostic.range.start.line >= first &&
       diagnostic.range.start.line <= last);
-  const before = countByCode(context.diagnostics().filter(within(oldLast)));
+  const before = countBy(context.diagnostics().filter(within(oldLast)), key);
   const after = next.filter(within(oldLast + result.lineDelta));
-  const grown = countByCode(after);
+  const grown = countBy(after, key);
 
   const fresh = new Set<Diagnostic>(
     after.filter(
@@ -310,10 +334,10 @@ function verify(
         result.writtenLines.has(diagnostic.range.start.line),
     ),
   );
-  for (const [code, count] of grown) {
-    let extra = count - (before.get(code) ?? 0);
+  for (const [kind, count] of grown) {
+    let extra = count - (before.get(kind) ?? 0);
     for (let index = after.length - 1; index >= 0 && extra > 0; index--) {
-      if (after[index].code === code && !fresh.has(after[index])) {
+      if (key(after[index]) === kind && !fresh.has(after[index])) {
         fresh.add(after[index]);
         extra--;
       }
@@ -355,8 +379,9 @@ export function addStructure(
     return refusal("unknown-field", "The trailer takes no substructure.");
   }
   const parentPath = structurePath(parent);
-  if (reciprocalIn(parentPath, tag, input)) {
-    return reciprocalRefusal();
+  const paired = reciprocalIn(parentPath, tag, input);
+  if (paired) {
+    return reciprocalRefusal(paired);
   }
   const broken = inputRefusal(context.document, parent, parentPath, tag, input);
   if (broken) {
@@ -400,7 +425,7 @@ export function setValue(
   const parent = node.parent;
   const path = parent ? structurePath(parent) : [];
   if (parent && hasReciprocal(path, tag)) {
-    return reciprocalRefusal();
+    return reciprocalRefusal([...path, tag]);
   }
   const field = parent
     ? fieldOf(context.document, path, tag)
@@ -467,11 +492,12 @@ export function removeStructure(
   if (!node.parent) {
     return refusal(
       "record-edit-unsupported",
-      "A whole record is not removed as a structure.",
+      "A whole record is removed by deleteRecord, not as a structure.",
     );
   }
-  if (reciprocalBeneath(node)) {
-    return reciprocalRefusal();
+  const paired = reciprocalBeneath(node);
+  if (paired) {
+    return reciprocalRefusal(paired);
   }
   const edits = [
     removeLines(

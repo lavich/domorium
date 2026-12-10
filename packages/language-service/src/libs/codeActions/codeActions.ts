@@ -16,6 +16,8 @@ import { lines, terminatorOf } from "../position/lineTerminators";
 import { headerAction, trailerAction } from "./headerTrailer";
 import { recordLabel } from "../symbols/recordLabel";
 import { nearestXref } from "./nearestXref";
+import { structureAt, structurePath } from "../structure/locate";
+import { holderOf, pairOf } from "../structure/reciprocal";
 
 /** The pointer 7.0 provides for a target deliberately left out. */
 const VOID_POINTER = "@VOID@";
@@ -174,23 +176,25 @@ function unresolvedXrefActions(
     canCreateBareRecord(context.dialect, recordTag)
   ) {
     const newline = terminatorOf(context.text);
-    actions.push({
-      title: `Create ${recordTag} record ${xref}`,
-      kind: "quickfix",
-      diagnostics: [diagnostic],
-      edit: {
-        version: context.version,
-        edits: [
-          {
-            range: {
-              start: { line: trailerLine, character: 0 },
-              end: { line: trailerLine, character: 0 },
+    for (const { title, lines } of creations(context, xref, recordTag)) {
+      actions.push({
+        title,
+        kind: "quickfix",
+        diagnostics: [diagnostic],
+        edit: {
+          version: context.version,
+          edits: [
+            {
+              range: {
+                start: { line: trailerLine, character: 0 },
+                end: { line: trailerLine, character: 0 },
+              },
+              newText: lines.join(newline) + newline,
             },
-            newText: `0 ${xref} ${recordTag}${newline}`,
-          },
-        ],
-      },
-    });
+          ],
+        },
+      });
+    }
   }
 
   const candidate = nearestXref(xref, shared.candidates(recordTag));
@@ -217,6 +221,74 @@ function unresolvedXrefActions(
   }
 
   return actions;
+}
+
+interface Half {
+  tag: string;
+  owner: string;
+}
+
+function rootOf(node: ASTNode): ASTNode {
+  let root = node;
+  while (root.parent) {
+    root = root.parent;
+  }
+  return root;
+}
+
+/**
+ * A `FAMS` does not say which spouse its person is: one gives a husband and a
+ * wife action, and two give none, since both roles would be guessed.
+ */
+function creations(
+  context: CodeActionContext,
+  xref: string,
+  recordTag: string,
+): { title: string; lines: string[] }[] {
+  const halves: Half[] = [];
+  const spouses: string[] = [];
+  for (const usage of context.index.get(xref)?.usages ?? []) {
+    const node = structureAt(context.nodes, usage.range.start.line);
+    const owner = node && rootOf(node).tokens.POINTER?.value;
+    const pair =
+      node && pairOf(structurePath(node).slice(0, -1), usage.fieldTag);
+    if (!node || !pair || holderOf(pair[0]) !== recordTag) {
+      continue;
+    }
+    if (!owner) {
+      return [];
+    }
+    if (pair.length > 1) {
+      if (!spouses.includes(owner)) {
+        spouses.push(owner);
+      }
+    } else if (
+      !halves.some((half) => half.tag === pair[0] && half.owner === owner)
+    ) {
+      halves.push({ tag: pair[0], owner });
+    }
+  }
+  if (spouses.length > 1) {
+    return [];
+  }
+  const head = `0 ${xref} ${recordTag}`;
+  const line = (half: Half) => `1 ${half.tag} ${half.owner}`;
+  const title = (owners: string[]) =>
+    `Create ${recordTag} record ${xref}` +
+    (owners.length ? ` linked from ${owners.join(", ")}` : "");
+  const children = [...new Set(halves.map((half) => half.owner))];
+  const [spouse] = spouses;
+  const others = children.filter((owner) => owner !== spouse);
+  if (!spouse) {
+    return [{ title: title(children), lines: [head, ...halves.map(line)] }];
+  }
+  return (["HUSB", "WIFE"] as const).map((role) => ({
+    title: title([
+      `${spouse} (${role === "HUSB" ? "husband" : "wife"})`,
+      ...others,
+    ]),
+    lines: [head, line({ tag: role, owner: spouse }), ...halves.map(line)],
+  }));
 }
 
 function labelOf(

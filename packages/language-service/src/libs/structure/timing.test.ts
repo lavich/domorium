@@ -72,4 +72,55 @@ describe("a large document", () => {
     expect(result.ok).toBe(true);
     expect(elapsed).toBeLessThan(5000);
   }, 120_000);
+
+  it.each([
+    ["creates a record", () => service.createRecord("INDI", undefined, 1)],
+    [
+      "deletes a person who is a husband",
+      () => service.deleteRecord("@I1@", 1),
+    ],
+    [
+      "links a person to a family",
+      () =>
+        service.linkFamily(
+          { individual: `@I${PEOPLE}@`, family: "@F1@", role: "CHIL" },
+          1,
+        ),
+    ],
+    [
+      "unlinks a husband",
+      () =>
+        service.unlinkFamily(
+          { individual: "@I1@", family: "@F1@", role: "HUSB" },
+          1,
+        ),
+    ],
+  ])(
+    "%s",
+    (_name, act) => {
+      const started = performance.now();
+      const result = act();
+      const elapsed = performance.now() - started;
+
+      expect(result.ok).toBe(true);
+      expect(elapsed).toBeLessThan(5000);
+    },
+    120_000,
+  );
 });
+
+it("deletes a source that thousands of events cite", () => {
+  const lines = ["0 HEAD", "1 GEDC", "2 VERS 7.0", "0 @S1@ SOUR", "1 TITL t"];
+  for (let i = 1; i <= 20_000; i += 1) {
+    lines.push(`0 @I${i}@ INDI`, "1 BIRT", "2 SOUR @S1@", `3 PAGE ${i}`);
+  }
+  lines.push("0 TRLR");
+  const service = new GedcomLanguageService(lines.join("\n") + "\n", 1);
+
+  const started = performance.now();
+  const result = service.deleteRecord("@S1@", 1);
+  const elapsed = performance.now() - started;
+
+  expect(result.ok).toBe(true);
+  expect(elapsed).toBeLessThan(5000);
+}, 120_000);

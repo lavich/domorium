@@ -19,6 +19,9 @@ import {
   setValue,
   type EditContext,
 } from "./libs/structure/edit";
+import { createRecord } from "./libs/structure/createRecord";
+import { deleteRecord } from "./libs/structure/deleteRecord";
+import { linkFamily, unlinkFamily } from "./libs/structure/link";
 import { describeMove, moveStructure } from "./libs/structure/move";
 import { structureAt, structurePath } from "./libs/structure/locate";
 import { recordLabel } from "./libs/symbols/recordLabel";
@@ -64,6 +67,9 @@ import type {
   Range,
   RecordPreview,
   RecordPreviewOptions,
+  FamilyLink,
+  RecordCreateResult,
+  RecordDeleteResult,
   StructureDescription,
   StructureEditResult,
   StructureInput,
@@ -378,6 +384,35 @@ export class GedcomLanguageService {
     expectedVersion: DocumentVersion,
   ): StructureEditResult | EditRefusal {
     return removeStructure(this.editContext(), position, expectedVersion);
+  }
+
+  createRecord(
+    tag: string,
+    input: StructureInput | undefined,
+    expectedVersion: DocumentVersion,
+  ): RecordCreateResult | EditRefusal {
+    return createRecord(this.editContext(), tag, input, expectedVersion);
+  }
+
+  deleteRecord(
+    xref: string,
+    expectedVersion: DocumentVersion,
+  ): RecordDeleteResult | EditRefusal {
+    return deleteRecord(this.editContext(), xref, expectedVersion);
+  }
+
+  linkFamily(
+    link: FamilyLink,
+    expectedVersion: DocumentVersion,
+  ): StructureEditResult | EditRefusal {
+    return linkFamily(this.editContext(), link, expectedVersion);
+  }
+
+  unlinkFamily(
+    link: FamilyLink,
+    expectedVersion: DocumentVersion,
+  ): StructureEditResult | EditRefusal {
+    return unlinkFamily(this.editContext(), link, expectedVersion);
   }
 
   describeMove(position: Position): MoveDescription | EditRefusal {

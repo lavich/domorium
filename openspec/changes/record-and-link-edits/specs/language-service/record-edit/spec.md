@@ -122,7 +122,7 @@ SHALL be refused with `reciprocal-pointer-unsupported`; the pair is written by l
 The service SHALL delete the record that an identifier declares, whatever its tag, with every line
 beneath it, and every line elsewhere in the document whose payload is a pointer to it,
 whatever the tag, an extension or undefined tag among them, each with the lines beneath it.
-It SHALL answer the edit and the lines it removes from other records, each with the
+It SHALL answer the edit and the lines it removes from other records, in document order, each with the
 identifier of the record that held it, its tag, and the range of the line and the lines
 beneath it, so that a caller can say what went.
 

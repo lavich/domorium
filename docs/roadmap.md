@@ -18,7 +18,7 @@ Reusable domain layers for editor features, visualizations, automation, and AI i
 
 - **Unified View Model** — define stable DTOs for people, families, events, evidence, diagnostics, statistics, and relationships. Use the same projection layer in VS Code, the web editor, Obsidian, JetBrains, and future packages.
 
-- **`packages/mutations`** — semantic editing operations such as create person/family, add event, link relatives, and remove relationships. Operations must preserve reciprocal pointers, reject cycles/collisions, format the result, and revalidate it.
+- **`packages/mutations`** — semantic editing operations such as create person/family, add event, link relatives, and remove relationships. Operations must preserve reciprocal pointers, reject cycles/collisions, format the result, and revalidate it. The structure and record operations of `@domorium/language-service` are the first of them — add, set, remove and move a structure; create and delete a record; link and unlink a person and a family on both sides. Still open: an event as one operation, and refusing a cycle of ancestry.
 
 - **Evidence-aware Facts** — represent a genealogical claim together with its sources, conflicting values, and confidence state instead of flattening uncertain evidence into one value.
 
