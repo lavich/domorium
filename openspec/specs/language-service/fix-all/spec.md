@@ -38,15 +38,23 @@ an unresolved pointer. The edit SHALL be at the document's current version.
 
 ### Requirement: The combined result is checked
 
-The service SHALL revalidate the text the edit produces. It SHALL keep the level fixes only
-if the wrong-level diagnostics left number the ones before less the fixes applied, so that
-the fixes leave none unanswered; otherwise it SHALL offer the action without them. It SHALL add the trailer when the header it inserts
-makes the missing trailer reportable, so that one action completes the file. If nothing
-remains to fix, it SHALL offer none.
+The service SHALL revalidate the text the edit produces. When the level fixes uncover
+another wrong level that has a fix, it SHALL add that fix and revalidate again, for at most
+eight rounds. It SHALL keep the level fixes only once a revalidation leaves no wrong level
+with a fix and no more wrong levels than the document had without one; otherwise it SHALL
+offer the action without them. It SHALL add the trailer when the header it inserts makes
+the missing trailer reportable, so that one action completes the file. If nothing remains
+to fix, it SHALL offer none.
 
-#### Scenario: Level fixes that do not hold together
+#### Scenario: A level fix that uncovers the next
 
 - **WHEN** a line's level is wrong and fixing it makes the level of the next line wrong
+- **THEN** the action fixes both lines
+- **AND** applying its edit leaves no wrong level
+
+#### Scenario: Level fixes that never settle
+
+- **WHEN** eight rounds of level fixes still leave a wrong level with a fix
 - **THEN** the action is offered without the level fixes, or not at all
 
 #### Scenario: A header that reveals the trailer
