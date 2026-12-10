@@ -16,7 +16,12 @@ import { GedcomScheme } from "../schemes/schema-types";
 import type { GedcomDate } from "../types/date";
 import { calendarNamed, dateTokens, DEFAULT_CALENDAR } from "./calendars";
 import { isEpoch } from "./epoch";
-import { emptyExtensions, ExtensionContext, resolveTag } from "./extensions";
+import {
+  emptyExtensions,
+  ExtensionContext,
+  isExtensionTag,
+  resolveTag,
+} from "./extensions";
 
 export const LENGTHS: Record<string, number> = {
   JAN: 31,
@@ -124,9 +129,13 @@ export function impossibleDays(
       continue;
     }
 
-    // Rather than answer what a leap year is before the common era.
+    // Rather than answer what a leap year is before the common era, or in an
+    // extension epoch, which numbers its years its own way.
+    const epoch = tokens[at + 3];
     const year =
-      INTEGER.test(tokens[at + 2] ?? "") && !isEpoch(tokens[at + 3])
+      INTEGER.test(tokens[at + 2] ?? "") &&
+      !isEpoch(epoch) &&
+      !(epoch !== undefined && isExtensionTag(epoch))
         ? Number(tokens[at + 2])
         : null;
     const length = daysInMonth(month, year, calendar);

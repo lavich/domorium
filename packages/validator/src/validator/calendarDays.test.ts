@@ -154,6 +154,12 @@ describe("a day the calendar does not have", () => {
     },
   );
 
+  it("leaves the leap year to an extension epoch, as the year check does", () => {
+    expect(days("29 FEB 1900 _EP")).toEqual([]);
+    expect(days("30 FEB 1900 _EP")).toEqual(["30 FEB"]);
+    expect(days("29 FEB 1900")).toEqual(["29 FEB"]);
+  });
+
   it("reads an escape whose calendar name carries a space", () => {
     expect(days551("@#DFRENCH R@ 30 VEND 1")).toEqual([]);
     expect(days551("@#DJULIAN@ 29 FEB 1700")).toEqual([]);
