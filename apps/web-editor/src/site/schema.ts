@@ -27,6 +27,21 @@ export const software = ({
   ...fields,
 });
 
+export const techArticle = ({
+  path,
+  ...fields
+}: {
+  headline: string;
+  description: string;
+  path: SitePath;
+}) => ({
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  publisher,
+  url: absolute(path),
+  ...fields,
+});
+
 export const breadcrumb = (name: string, path: SitePath) => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",

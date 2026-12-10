@@ -31,6 +31,7 @@ number.
 | [0017](0017-page-scripts-may-ask-a-third-party.md)        | Let a page script ask a third party for public data, on fixed terms | Accepted                                                                                                                    |
 | [0018](0018-adrs-for-architecture-specs-for-behaviour.md) | Keep ADRs for architecture; a behaviour contract lives in its spec  | Accepted                                                                                                                    |
 | [0019](0019-present-editor-products-as-domorium.md)       | Present editor products as Domorium                                 | Accepted                                                                                                                    |
+| [0020](0020-publish-gedcom-extensions-on-the-site.md)     | Publish each GEDCOM extension Domorium writes on the site           | Accepted                                                                                                                    |
 
 ## What belongs in an ADR
 

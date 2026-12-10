@@ -4,9 +4,10 @@ import {
   renderDocument,
   renderNotFound,
 } from "./document";
+import { layoutFiles } from "./layoutRecord";
 import { pageAt, pages } from "./routes";
 
-export { buildRobots, buildSitemap, renderNotFound, pages };
+export { buildRobots, buildSitemap, layoutFiles, renderNotFound, pages };
 
 /** The pages the build writes and the dev server answers; `/editor/` is not one. */
 export function renderPath(

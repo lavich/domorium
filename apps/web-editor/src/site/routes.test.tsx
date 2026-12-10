@@ -11,6 +11,7 @@ import {
   SHARED_ABILITIES,
 } from "./abilities";
 import { INTEGRATIONS } from "./integrations";
+import { LAYOUT_STRUCTURES, LAYOUT_URI, layoutFiles } from "./layoutRecord";
 import { notFound, PATHS, pageAt, pages, SITE_ORIGIN } from "./routes";
 import { injectShellHead } from "./shellHead";
 import { cardOf, EDITOR_POSTER, shotsOf } from "./shots";
@@ -121,6 +122,7 @@ describe("the site's pages", () => {
   });
 
   it("leads every internal link to a path the site publishes", () => {
+    const written = layoutFiles().map((file) => file.path);
     for (const page of [...pages, notFound]) {
       const body = page.body;
       if (!body) {
@@ -129,7 +131,9 @@ describe("the site's pages", () => {
       const links = internalLinks(renderToStaticMarkup(body));
       expect(links.length, page.title).toBeGreaterThan(0);
       for (const href of links) {
-        expect(declared, `${page.title} → ${href}`).toContain(href);
+        expect([...declared, ...written], `${page.title} → ${href}`).toContain(
+          href,
+        );
       }
     }
   });
@@ -137,9 +141,36 @@ describe("the site's pages", () => {
   it("links the landing page to the editor and to every integration", () => {
     const landing = pageAt(PATHS.home);
     const links = internalLinks(renderToStaticMarkup(landing?.body));
-    for (const path of declared) {
+    for (const path of [PATHS.editor, ...INTEGRATIONS.map((one) => one.path)]) {
       expect(links, path).toContain(path);
     }
+  });
+
+  it("reaches every page from the landing page by its links", () => {
+    const reached = new Set<string>([PATHS.home]);
+    const queue: string[] = [PATHS.home];
+    for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+      const body = pageAt(path)?.body;
+      for (const href of body
+        ? internalLinks(renderToStaticMarkup(body))
+        : []) {
+        if (!reached.has(href) && declared.includes(href)) {
+          reached.add(href);
+          queue.push(href);
+        }
+      }
+    }
+    expect([...reached].sort()).toEqual([...declared].sort());
+  });
+
+  it("leads from the layout record's overview to each version", () => {
+    const links = internalLinks(
+      renderToStaticMarkup(pageAt(PATHS.layout)?.body),
+    );
+    expect(links).toContain(PATHS.layoutV1);
+    expect(
+      internalLinks(renderToStaticMarkup(pageAt(PATHS.layoutV1)?.body)),
+    ).toContain(PATHS.layout);
   });
 
   it("links each integration page to its siblings and to the editor", () => {
@@ -364,6 +395,40 @@ describe("the site's pages", () => {
         "FamilySearch",
       );
     }
+  });
+
+  it("describes every structure of the layout record at its URI", () => {
+    const markup = readable(renderToStaticMarkup(pageAt(PATHS.layoutV1)?.body));
+    expect(markup).toContain(LAYOUT_URI);
+    for (const structure of LAYOUT_STRUCTURES) {
+      expect(markup, structure.tag).toContain(`id="${structure.tag}"`);
+      expect(markup, structure.tag).toContain(
+        `href="/gedcom/layout/v1/${structure.tag}.yaml"`,
+      );
+    }
+  });
+
+  it("works the layout record's example through at another card size", () => {
+    const markup = readable(renderToStaticMarkup(pageAt(PATHS.layoutV1)?.body));
+    expect(markup).toContain("_POS 3.3 -1.5");
+    expect(markup).toMatch(/792 along the row.*360 toward the older/s);
+  });
+
+  it("leads to the layout record from the footer of every page", () => {
+    for (const page of [...pages, notFound]) {
+      if (!page.body) {
+        continue;
+      }
+      const footer = renderToStaticMarkup(page.body).split("<footer")[1] ?? "";
+      expect(internalLinks(footer), page.title).toContain(PATHS.layout);
+    }
+  });
+
+  it("leads to the layout record from the Obsidian page, by name", () => {
+    const markup = renderToStaticMarkup(pageAt(PATHS.obsidian)?.body);
+    const main = markup.split("<footer")[0] ?? "";
+    expect(internalLinks(main)).toContain(PATHS.layout);
+    expect(main).toContain("The graph layout record");
   });
 
   it("leads the not-found page back into the site", () => {
