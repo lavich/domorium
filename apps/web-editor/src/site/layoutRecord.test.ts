@@ -58,11 +58,11 @@ describe("the layout record's structures", () => {
 describe("the layout record's YAML", () => {
   it("writes one file per structure beside the page", () => {
     expect(layoutFiles().map((file) => file.path)).toEqual([
-      "/gedcom/layout/_DMR_LAYOUT.yaml",
-      "/gedcom/layout/_VERS.yaml",
-      "/gedcom/layout/_CARD.yaml",
-      "/gedcom/layout/_FAM.yaml",
-      "/gedcom/layout/_POS.yaml",
+      "/gedcom/layout/v1/_DMR_LAYOUT.yaml",
+      "/gedcom/layout/v1/_VERS.yaml",
+      "/gedcom/layout/v1/_CARD.yaml",
+      "/gedcom/layout/v1/_FAM.yaml",
+      "/gedcom/layout/v1/_POS.yaml",
     ]);
   });
 
@@ -81,7 +81,7 @@ describe("the layout record's YAML", () => {
 
       type: structure
 
-      uri: https://domorium.com/gedcom/layout#_POS
+      uri: https://domorium.com/gedcom/layout/v1#_POS
 
       extension tags:
         - _POS
@@ -99,8 +99,8 @@ describe("the layout record's YAML", () => {
       substructures: {}
 
       superstructures:
-        "https://domorium.com/gedcom/layout#_CARD": "{1:1}"
-        "https://domorium.com/gedcom/layout#_FAM": "{1:1}"
+        "https://domorium.com/gedcom/layout/v1#_CARD": "{1:1}"
+        "https://domorium.com/gedcom/layout/v1#_FAM": "{1:1}"
 
       prerelease: true
       ...

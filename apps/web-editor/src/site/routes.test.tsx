@@ -376,7 +376,7 @@ describe("the site's pages", () => {
     for (const structure of LAYOUT_STRUCTURES) {
       expect(markup, structure.tag).toContain(`id="${structure.tag}"`);
       expect(markup, structure.tag).toContain(
-        `href="/gedcom/layout/${structure.tag}.yaml"`,
+        `href="/gedcom/layout/v1/${structure.tag}.yaml"`,
       );
     }
   });

@@ -18,11 +18,11 @@ The record's form is decided in the plugin's change `graph-manual-arrangement` (
 
 ### The address
 
-`PATHS.layout = "/gedcom/layout/"`. GitHub Pages answers `/gedcom/layout` with a redirect to `/gedcom/layout/`, so the URI in the file, without the slash, reaches the page. The URI is an identifier and does not change with the site's convention.
+`PATHS.layout = "/gedcom/layout/v1/"`. GitHub Pages answers `/gedcom/layout/v1` with a redirect to `/gedcom/layout/v1/`, so the URI in the file, without the slash, reaches the page. The URI is an identifier and does not change with the site's convention.
 
 ### One definition for the page and the YAML
 
-`layoutRecord.ts` defines the five structures — tag, URI, label, payload, specification, substructures and superstructures with cardinalities — and renders each to the FamilySearch GEDCOM YAML format with a small writer of its own (the site has no YAML dependency, and the format here is a fixed shape of strings and maps). The page draws its table and a section per structure from it; `prerender-site.mjs` writes the YAML files beside the page. Only `_DMR_LAYOUT` is declared in a file, at `https://domorium.com/gedcom/layout`; the structures inside it have `…/layout#<tag>`, which reaches the page's section for that tag. Declaring every tag in `HEAD.SCHMA`, as GEDCOM 7 recommends, would add a line per tag to every file and give the short tags a meaning across the whole file (ADR 0020).
+`layoutRecord.ts` defines the five structures — tag, URI, label, payload, specification, substructures and superstructures with cardinalities — and renders each to the FamilySearch GEDCOM YAML format with a small writer of its own (the site has no YAML dependency, and the format here is a fixed shape of strings and maps). The page draws its table and a section per structure from it; `prerender-site.mjs` writes the YAML files beside the page. Only `_DMR_LAYOUT` is declared in a file, at `https://domorium.com/gedcom/layout/v1`; the structures inside it have `…/layout#<tag>`, which reaches the page's section for that tag. Declaring every tag in `HEAD.SCHMA`, as GEDCOM 7 recommends, would add a line per tag to every file and give the short tags a meaning across the whole file (ADR 0020).
 
 ### Links
 
@@ -40,4 +40,4 @@ The address rule and the compatibility rule are a file-format decision for every
 
 - [The page and the plugin's spec drift apart] → any change to the form changes both in one go, with `_VERS` raised where the meaning changes; the page's reading rules were checked line by line against the plugin's spec in review.
 - [The page and `/obsidian/` describe a feature the released plugin does not have yet, and the site deploys on every merge to `main`] → the user's decision, 2026-12-10: this PR is merged right before the plugin release that writes the record, with the text as it is.
-- [One URI for every form departs from the GEDCOM registries' versioning rule] → the user's decision, 2026-12-10: keep it and say so in ADR 0020 and on the page; the YAML is `prerelease: true` until the plugin release.
+- [Keeping the URI for a form that only adds tags departs from the GEDCOM registries' versioning rule] → the user's decisions, 2026-12-10: a breaking form takes `/v2`, an added tag keeps `/v1`, said so in ADR 0020 and on the page; the YAML is `prerelease: true` until the plugin release.

@@ -26,8 +26,9 @@ site is static pages on GitHub Pages, every path ending in a slash.
 Every GEDCOM extension a Domorium product writes is documented on the site
 before the first release that writes it:
 
-- its URI is `https://domorium.com/gedcom/<name>`, and its page is served at
-  `/gedcom/<name>/`, reached through the host's redirect;
+- its URI is `https://domorium.com/gedcom/<name>/v<N>`, `N` counting the forms
+  of the extension that change what an existing line means, and its page is
+  served at `/gedcom/<name>/v<N>/`, reached through the host's redirect;
 - the page describes every structure of the extension, each at an anchor of its
   own, and the site publishes beside it one YAML file per structure in the
   FamilySearch GEDCOM YAML format, generated from the same definition as the
@@ -39,10 +40,11 @@ before the first release that writes it:
 - a product finds its extension in a GEDCOM 7 file by the URI, through whatever
   tag the file's `HEAD.SCHMA` maps to it, and by its own tag where nothing maps
   to it, but always writes its own tag;
-- an extension carries a version of its form and keeps one URI for every form;
-  a later form that only adds tags keeps the version, a form that changes what
-  an existing line means raises it, a reader leaves a version it does not know
-  as it is, and a writer keeps a tag it does not know where it stands. Until
+- an extension also carries the version of its form in the record, since a
+  GEDCOM 5.5.1 file declares no URI; a form that changes what an existing line
+  means takes the next URI and the next version, a later form that only adds
+  tags keeps both, a reader leaves a version it does not know as it is, and a
+  writer keeps a tag it does not know where it stands. Until
   the first release of a product that writes the extension, its YAML is marked
   `prerelease: true`.
 
@@ -56,11 +58,14 @@ before the first release that writes it:
   still can, and a change to an extension's form changes both in step.
 - A published URI is never moved or reused. Removing a page would break every
   file that names it, so an abandoned extension keeps its page.
-- One URI for every form departs from the registries' rule that any revision but
-  a patch takes a new URI. A program that follows that rule may take the YAML of
-  a URI as fixed and meet a raised version under it; the version line, which a
-  reader must check anyway, is what tells them apart. An extension under this
-  rule cannot be submitted to the registries without saying so.
+- A URI never changes its meaning: a breaking form is another URI, as the
+  registries require. Keeping the URI for a form that only adds tags still
+  departs from their rule that any revision but a patch takes a new URI; a
+  program that follows it may take a YAML as complete and meet a tag it does not
+  list, which it skips. An extension under this rule is submitted to the
+  registries saying so.
+- The version is stated twice in a GEDCOM 7 file, in the URI and in the record,
+  and the two must agree.
 - The tags inside an extension are undocumented, which GEDCOM 7 recommends
   against. A program that maps only documented tags cannot name them; it reads
   them through the extension's own definition or not at all.
@@ -69,6 +74,13 @@ before the first release that writes it:
   links each structure's YAML.
 
 ## Alternatives considered
+
+- **One URI for every form, the version only in the record.** Fewer addresses,
+  but a URI would change its meaning with a breaking form, which the registries
+  forbid and a program caching an extension's YAML cannot detect.
+- **A new URI for every revision, adding tags included.** What the registries
+  ask, but each small addition would leave every reader that knows only the
+  older URI unable to read a record it could otherwise read in full.
 
 - **Declaring every tag of an extension in `HEAD.SCHMA`.** Recommended by the
   specification, but it costs a line per tag in every file, and a short tag such

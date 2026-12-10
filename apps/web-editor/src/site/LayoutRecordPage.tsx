@@ -317,13 +317,15 @@ export function LayoutRecordPage() {
             <Code>_POS</Code>, moving with it and removed together with it.
           </li>
           <li>
-            A later form that only adds tags, without changing what the ones on
-            this page mean, keeps <Code>_VERS 1</Code> and this URI. A form that
-            changes what an existing line means raises <Code>_VERS</Code>, still
-            under this URI. This departs from the GEDCOM registries' rule that
-            any revision but a patch takes a new URI: the URI is already written
-            into files, and a reader keyed to <Code>_VERS</Code> leaves a form
-            it does not know alone either way.
+            A form that changes what an existing line means takes the next URI,{" "}
+            <Code>…/gedcom/layout/v2</Code>, and <Code>_VERS 2</Code>; this URI
+            keeps meaning version 1 for good. A later form that only adds tags,
+            without changing what the ones on this page mean, keeps this URI and{" "}
+            <Code>_VERS 1</Code> — a departure from the GEDCOM registries' rule
+            that any revision but a patch takes a new URI, so that an added tag
+            does not turn every reader's URI into an old one.
+            <Code>_VERS</Code> is written as well, because a GEDCOM 5.5.1 file
+            declares no URI.
           </li>
           <li>
             Domorium rewrites a record in place, changing only the lines of what

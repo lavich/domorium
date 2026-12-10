@@ -1,6 +1,6 @@
 import { PATHS } from "./paths";
 
-export const LAYOUT_URI = "https://domorium.com/gedcom/layout";
+export const LAYOUT_URI = "https://domorium.com/gedcom/layout/v1";
 
 const CARDINALITY: Record<Cardinality, string> = {
   "{0:1}": "At most one",
@@ -56,7 +56,7 @@ export const LAYOUT_STRUCTURES: LayoutStructure[] = [
     holds: "The version of the record's form: 1",
     specification: [
       "The version of the form of the layout record: 1 for the form this page describes.",
-      "A form that only adds tags keeps the version and the URI; a form that changes what an existing line means raises the version, under the same URI. A record whose version a program does not know, or that has none, is left as it is.",
+      "A form that only adds tags keeps the version and the URI; a form that changes what an existing line means raises the version and takes the next URI, …/layout/v2. A record whose version a program does not know, or that has none, is left as it is.",
     ],
     substructures: {},
     superstructures: { [uriOf("_DMR_LAYOUT")]: "{1:1}" },
