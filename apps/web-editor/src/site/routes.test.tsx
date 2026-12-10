@@ -11,6 +11,7 @@ import {
   SHARED_ABILITIES,
 } from "./abilities";
 import { INTEGRATIONS } from "./integrations";
+import { LAYOUT_STRUCTURES, LAYOUT_URI, layoutFiles } from "./layoutRecord";
 import { notFound, PATHS, pageAt, pages, SITE_ORIGIN } from "./routes";
 import { injectShellHead } from "./shellHead";
 import { cardOf, EDITOR_POSTER, shotsOf } from "./shots";
@@ -128,8 +129,11 @@ describe("the site's pages", () => {
       }
       const links = internalLinks(renderToStaticMarkup(body));
       expect(links.length, page.title).toBeGreaterThan(0);
+      const written = layoutFiles().map((file) => file.path);
       for (const href of links) {
-        expect(declared, `${page.title} → ${href}`).toContain(href);
+        expect([...declared, ...written], `${page.title} → ${href}`).toContain(
+          href,
+        );
       }
     }
   });
@@ -364,6 +368,40 @@ describe("the site's pages", () => {
         "FamilySearch",
       );
     }
+  });
+
+  it("describes every structure of the layout record at its URI", () => {
+    const markup = readable(renderToStaticMarkup(pageAt(PATHS.layout)?.body));
+    expect(markup).toContain(LAYOUT_URI);
+    for (const structure of LAYOUT_STRUCTURES) {
+      expect(markup, structure.tag).toContain(`id="${structure.tag}"`);
+      expect(markup, structure.tag).toContain(
+        `href="/gedcom/layout/${structure.tag}.yaml"`,
+      );
+    }
+  });
+
+  it("works the layout record's example through at another card size", () => {
+    const markup = readable(renderToStaticMarkup(pageAt(PATHS.layout)?.body));
+    expect(markup).toContain("_POS 3.3 -1.5");
+    expect(markup).toMatch(/792 along the row.*360 toward the older/s);
+  });
+
+  it("leads to the layout record from the footer of every page", () => {
+    for (const page of [...pages, notFound]) {
+      if (!page.body) {
+        continue;
+      }
+      const footer = renderToStaticMarkup(page.body).split("<footer")[1] ?? "";
+      expect(internalLinks(footer), page.title).toContain(PATHS.layout);
+    }
+  });
+
+  it("leads to the layout record from the Obsidian page, by name", () => {
+    const markup = renderToStaticMarkup(pageAt(PATHS.obsidian)?.body);
+    const main = markup.split("<footer")[0] ?? "";
+    expect(internalLinks(main)).toContain(PATHS.layout);
+    expect(main).toContain("The graph layout record");
   });
 
   it("leads the not-found page back into the site", () => {

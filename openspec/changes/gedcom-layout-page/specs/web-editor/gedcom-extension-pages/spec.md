@@ -1,0 +1,76 @@
+## Purpose
+
+A page on the site for each GEDCOM extension Domorium writes, so that a program meeting the extension's tag in a file can learn what it means at the address the file declares for it.
+
+## ADDED Requirements
+
+### Requirement: Each extension Domorium writes has a page at its URI
+
+Each GEDCOM extension a Domorium product writes into a file SHALL be described by a page of the site. The URI the product declares for the extension's tag in `HEAD.SCHMA` SHALL be `https://domorium.com/gedcom/<name>`, and the page SHALL be published at `/gedcom/<name>/`, so that the declared URI reaches it through the host's redirect. The page SHALL be published before the first release of a product that writes the extension.
+
+#### Scenario: The layout record's URI
+
+- **WHEN** a program follows `https://domorium.com/gedcom/layout`, the URI a GEDCOM 7 file declares for `_DMR_LAYOUT`
+- **THEN** it reaches the page at `/gedcom/layout/` describing the layout record
+
+#### Scenario: Prerendered
+
+- **WHEN** `/gedcom/layout/` is fetched and no JavaScript executes
+- **THEN** the whole description is in the HTML
+
+### Requirement: Each structure is described on its own, for a person and for a program
+
+An extension's page SHALL describe each of its structures in a section of its own, at an anchor named by the structure's tag, giving its URI, its payload, the structures it stands under and those it holds with their cardinalities. The site SHALL publish beside the page one file per structure, `/gedcom/<name>/<tag>.yaml`, in the FamilySearch GEDCOM YAML format the GEDCOM registries use, and the page SHALL link each section to its file. The page and the files SHALL be generated from one definition. The URI of the extension's top structure SHALL be the URI a file declares; the URI of a structure inside it SHALL be that URI followed by `#` and the structure's tag, and SHALL appear only in the files: a file declares only the top tag.
+
+#### Scenario: A section and a file per structure
+
+- **WHEN** the layout record's page is built
+- **THEN** it has sections `#_DMR_LAYOUT`, `#_VERS`, `#_CARD`, `#_FAM` and `#_POS`, and the site holds `/gedcom/layout/_POS.yaml` and its four siblings
+
+#### Scenario: The files check against the registries' schema
+
+- **WHEN** the five files are run through the schema checker of FamilySearch's GEDCOM registries
+- **THEN** all five pass
+
+#### Scenario: Both ends agree
+
+- **WHEN** `_CARD` holds `_POS` exactly once
+- **THEN** `_POS` names `_CARD` as a superstructure exactly once
+
+### Requirement: The layout record's page describes the record completely
+
+The page at `/gedcom/layout/` SHALL describe version 1 of the layout record so that a program can read and write it without Domorium. It SHALL state:
+
+- that the record keeps the arrangement of a family graph made by hand, written by the Domorium plugin for Obsidian, and that nothing else in the file depends on it;
+- an example record;
+- the declaration: in a GEDCOM 7 file `2 TAG _DMR_LAYOUT https://domorium.com/gedcom/layout` under `HEAD.SCHMA`, with no declaration needed for the record's substructures; none in a GEDCOM 5.5.1 file or a file that states no version;
+- the structures: the record `_DMR_LAYOUT` with an identifier; `_VERS`, `1`; `_CARD`, a pointer to an individual, any number, each with one `_POS` giving the centre of that person's card; `_FAM`, a pointer to a family, any number, each with one `_POS` giving the centre of the family's node, written only for a node placed by hand;
+- the places: `_POS` as two numbers `x y` with at most one digit after the point, no exponent and no `-0`; `x` along a generation's row toward its end and `y` across the generations toward the younger; one abstract unit on both axes, which Domorium takes as a card's width and the gap to its neighbour; one origin `0 0` for all places, of which only differences carry meaning; no direction written, the program turning the places as it draws;
+- how to draw them at another size: multiply both numbers by one coefficient taken from the program's own card size, with a worked example;
+- reading: a person with no `_CARD` placed as the program sees fit; a `_CARD` or `_FAM` naming no record of the file, a second one for the same record, and a `_POS` that is missing or not two numbers read as absent; a family with no `_FAM` has its node where the program puts it, Domorium between the spouses; a record whose `_VERS` the program does not know left as it is; of several layout records the first used and the others left as they are;
+- growing: a tag the program does not know skipped when reading and kept where it stands when writing — a line of the record after the known lines, a line under a `_CARD` or `_FAM` under it, removed with it; a later form that only adds tags keeps `_VERS 1`, and one that changes what an existing line means raises `_VERS`;
+- removing: deleting the record, and its declaration where no other record needs it, returns a graph to its automatic layout.
+
+#### Scenario: Drawing at another card size
+
+- **WHEN** a reader of the page follows its worked example with a coefficient of 240 and `_POS 3.3 -1.5`
+- **THEN** the page gives 792 along the row and 360 toward the older generations
+
+#### Scenario: Every structure named
+
+- **WHEN** the page is rendered
+- **THEN** it names `_DMR_LAYOUT`, `_VERS`, `_CARD`, `_FAM` and `_POS`, and the URI `https://domorium.com/gedcom/layout`
+
+### Requirement: The site leads to the extension pages
+
+The footer of every page SHALL link to each extension page. The page of the integration whose product writes an extension SHALL link to its page. The extension pages SHALL be listed in `sitemap.xml` as every page is, and each SHALL carry a title, a description and structured data of its own, as every page does.
+
+#### Scenario: From the footer
+
+- **WHEN** any page of the site is rendered
+- **THEN** its footer links to `/gedcom/layout/`
+
+#### Scenario: From the Obsidian page
+
+- **WHEN** `/obsidian/` is rendered
+- **THEN** it links to `/gedcom/layout/`, naming the layout record

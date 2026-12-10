@@ -7,6 +7,7 @@ export const PATHS = {
   vscode: "/vscode/",
   obsidian: "/obsidian/",
   jetbrains: "/jetbrains/",
+  layout: "/gedcom/layout/",
 } as const;
 
 export type SitePath = (typeof PATHS)[keyof typeof PATHS];

@@ -16,6 +16,8 @@ export interface Integration {
   /** One line for the landing page's card. */
   note: string;
   features: string[];
+  /** The GEDCOM extensions this product writes, each a page of the site. */
+  formats?: { href: SitePath; label: string }[];
   /** Where the plugin is developed; the Obsidian one has its own repository. */
   repository: string;
   /** What the platform itself asks of the reader, or nothing. */
@@ -77,6 +79,12 @@ export const INTEGRATIONS: Integration[] = [
       "A record card that edits the record's own lines, one undo each",
       "Context-aware autocomplete and validation against GEDCOM 5.5.1 and 7.0 in the source",
       "Vault files are edited in place, never converted to another format",
+    ],
+    formats: [
+      {
+        href: PATHS.layout,
+        label: "The graph layout record, which keeps a graph arranged by hand",
+      },
     ],
     requirement: null,
     install: {

@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { INTEGRATIONS } from "./integrations";
 import { IntegrationPage } from "./IntegrationPage";
 import { LandingPage } from "./LandingPage";
+import { LayoutRecordPage } from "./LayoutRecordPage";
 import { NotFoundPage } from "./NotFoundPage";
 import { absolute, PATHS, type SitePath } from "./paths";
 import {
@@ -10,6 +11,7 @@ import {
   EDITOR_SOFTWARE,
   EDITOR_STRUCTURED_DATA,
   software,
+  techArticle,
 } from "./schema";
 import { versionsScript } from "./versions";
 import { widgetScript } from "./widget";
@@ -72,6 +74,22 @@ export const pages: SitePage[] = [
     body: <IntegrationPage integration={integration} />,
     scripts: [versionsScript],
   })),
+  {
+    path: PATHS.layout,
+    title: "Graph layout record — a GEDCOM extension by Domorium",
+    description:
+      "The _DMR_LAYOUT record keeps a family graph arranged by hand in the GEDCOM file itself: its tags, its places and how any program can draw them at its card size.",
+    structuredData: [
+      techArticle({
+        headline: "The graph layout record",
+        description:
+          "How the _DMR_LAYOUT extension record keeps a family graph arranged by hand in a GEDCOM file, and how another program reads and writes it.",
+        path: PATHS.layout,
+      }),
+      breadcrumb("Graph layout record", PATHS.layout),
+    ],
+    body: <LayoutRecordPage />,
+  },
 ];
 
 export const notFound = {
