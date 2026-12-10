@@ -10,6 +10,8 @@ The user's decisions, in their words and by date:
 - 2026-12-10, on the address: «/gedcom/layout/ + редирект» — the page at `/gedcom/layout/`, as every page of the site, and the URI in the file stays `https://domorium.com/gedcom/layout`, which GitHub Pages redirects.
 - 2026-12-10, on where it is linked: «Со страницы /obsidian/, В sitemap, В подвале сайта».
 - 2026-12-10, on an ADR: «Да, короткий ADR» — Domorium's GEDCOM extensions are published at `domorium.com/gedcom/<name>/`.
+- 2026-12-10, on describing each tag: «да, делай 2 и 3 в этом PR» — a section per tag at its own anchor, and a YAML file per structure in the GEDCOM registries' format.
+- 2026-12-10, after review: «Своё правило + prerelease» — one URI and `_VERS` for every form, the departure from the registries' rule stated, the YAML marked `prerelease: true` until the plugin release; «По URI, иначе по тегу» — the record is found by the URI its tag is mapped to, else by `_DMR_LAYOUT`; «Мержить сайт перед релизом» — this PR is merged right before the plugin release that writes the record.
 
 The proposed scope:
 
@@ -39,6 +41,9 @@ None. The open change `2026-09-10-site-pages-around-the-editor` already lists ev
 
 - `apps/web-editor/src/site/paths.ts`, `routes.tsx`: the path and the page's head.
 - `apps/web-editor/src/site/LayoutRecordPage.tsx` (new): the page.
+- `apps/web-editor/src/site/layoutRecord.ts` (new, with its test): the five structures, once, and their YAML.
+- `apps/web-editor/scripts/prerender-site.mjs`, `src/site/entry-server.tsx`: writing the YAML files.
+- `apps/web-editor/src/site/schema.ts`: the `TechArticle` structured data.
 - `apps/web-editor/src/site/PageShell.tsx`: the footer link.
 - `apps/web-editor/src/site/integrations.ts`, `IntegrationPage.tsx`: the link from `/obsidian/`.
 - `apps/web-editor/src/site/routes.test.tsx`: the page's tests.

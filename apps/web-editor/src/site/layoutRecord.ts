@@ -39,7 +39,7 @@ export const LAYOUT_STRUCTURES: LayoutStructure[] = [
     holds: "Nothing; the record has an identifier of its own",
     specification: [
       "The arrangement of a family graph made by hand: the place of every card it shows, and of each family node placed by hand.",
-      "Only the first layout record of a file is used; the others are left as they are. Nothing else in the file depends on the record, and deleting it returns a graph to its automatic layout.",
+      "The record is the first top-level record, with an identifier, whose tag the file's HEAD.SCHMA maps to this URI, or, where no tag maps to it, whose tag is _DMR_LAYOUT. The others are left as they are. Nothing else in the file depends on the record, and deleting it returns a graph to its automatic layout.",
     ],
     substructures: {
       [uriOf("_VERS")]: "{1:1}",
@@ -56,7 +56,7 @@ export const LAYOUT_STRUCTURES: LayoutStructure[] = [
     holds: "The version of the record's form: 1",
     specification: [
       "The version of the form of the layout record: 1 for the form this page describes.",
-      "A form that only adds tags keeps the version; a form that changes what an existing line means raises it. A record whose version a program does not know is left as it is, neither drawn from nor written.",
+      "A form that only adds tags keeps the version and the URI; a form that changes what an existing line means raises the version, under the same URI. A record whose version a program does not know, or that has none, is left as it is.",
     ],
     substructures: {},
     superstructures: { [uriOf("_DMR_LAYOUT")]: "{1:1}" },
@@ -95,8 +95,8 @@ export const LAYOUT_STRUCTURES: LayoutStructure[] = [
     holds: "Two numbers, x y: the centre of the card or node",
     specification: [
       "The place of the centre of a card or node: two numbers, x y, separated by one space, each with at most one digit after the point, with no exponent and never -0.",
-      "x runs along a generation's row, toward its end; y runs across the generations, toward the younger. Both are in one abstract unit, the width of a card and the gap to its neighbour in a row, and share one origin, 0 0; only differences between places carry meaning. The direction a graph is drawn in is not written. A program draws the places at its own size by multiplying both numbers by one coefficient.",
-      "A _POS that is missing or is not two numbers is read as absent.",
+      "x runs along a generation's row, toward its end; y runs across the generations, toward the younger, and is not a generation number: generations are not written. Both are in one abstract unit, the width of a card and the gap to its neighbour in a row in a graph drawn from top to bottom, and share one origin, 0 0; only differences between places carry meaning. The direction a graph is drawn in is not written. A program draws the places at its own size by multiplying both numbers by one coefficient.",
+      "A number is an optional minus, digits, and optionally a point and more digits. A _POS that is missing or is not two such numbers is read as absent.",
     ],
     substructures: {},
     superstructures: {
@@ -123,24 +123,21 @@ const map = (entries: Record<string, Cardinality>) => {
 
 /** The structure in the FamilySearch GEDCOM YAML format the GEDCOM registries use. */
 export function yamlOf(structure: LayoutStructure): string {
-  return [
-    "%YAML 1.2",
-    "---",
+  const entries = [
     "lang: en-US",
     "type: structure",
     `uri: ${structure.uri}`,
-    "extension tags:",
-    `  - ${structure.tag}`,
-    "specification:",
-    `  - ${quoted(structure.label)}`,
-    ...structure.specification.map((paragraph) => `  - ${quoted(paragraph)}`),
+    `extension tags:\n  - ${structure.tag}`,
+    [structure.label, ...structure.specification]
+      .map((paragraph) => `  - ${quoted(paragraph)}`)
+      .reduce((all, item) => `${all}\n${item}`, "specification:"),
     `label: ${quoted(structure.label)}`,
     `payload: ${structure.payload === null ? "null" : quoted(structure.payload)}`,
     `substructures:${map(structure.substructures)}`,
     `superstructures:${map(structure.superstructures)}`,
-    "...",
-    "",
-  ].join("\n");
+    "prerelease: true",
+  ];
+  return `%YAML 1.2\n---\n${entries.join("\n\n")}\n...\n`;
 }
 
 export const layoutFiles = () =>

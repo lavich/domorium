@@ -8,10 +8,13 @@
 The Obsidian plugin is about to write the first extension record a Domorium
 product puts into a user's file: `_DMR_LAYOUT`, the arrangement of a family
 graph made by hand. A GEDCOM 7 file declares an extension tag in `HEAD.SCHMA`
-with a URI, and FamilySearch GEDCOM 7.0 recommends that the URI be a URL that
-leads to the extension's documentation, with a YAML file in the GEDCOM
-registries' format describing it. A tag left undeclared is allowed: its meaning
-is then given by its superstructure and its tag. GEDCOM 5.5.1 has no declaration
+with a URI. FamilySearch GEDCOM 7.0 recommends that the URI be a URL, and that
+the URL serve a YAML file in the GEDCOM registries' format describing the
+extension. It recommends against undocumented extension tags, but allows them:
+the meaning of a tag left undeclared is given by its superstructure and its
+tag. A documented tag may be renamed freely by changing the schema; its URI is
+its identity. The registries' format gives a released URI fixed meaning: any
+revision but a patch takes a new URI. GEDCOM 5.5.1 has no declaration
 at all.
 
 Whatever address goes into a file stays there: files are copied, archived and
@@ -30,12 +33,18 @@ before the first release that writes it:
   FamilySearch GEDCOM YAML format, generated from the same definition as the
   page;
 - only the extension's top tag is declared in a file; the tags inside it stay
-  undocumented, taking their meaning from it, and their URIs, `<URI>#<tag>`,
-  appear only in the YAML;
-- an extension carries a version of its form; a later form that only adds tags
-  keeps it, a form that changes what an existing line means raises it, a reader
-  leaves a version it does not know as it is, and a writer keeps a tag it does
-  not know where it stands.
+  undocumented, taking their meaning from it. Their URIs, `<URI>#<tag>`, are
+  never written into a file: they name the structures in the YAML and lead to
+  each structure's section of the page;
+- a product finds its extension in a GEDCOM 7 file by the URI, through whatever
+  tag the file's `HEAD.SCHMA` maps to it, and by its own tag where nothing maps
+  to it, but always writes its own tag;
+- an extension carries a version of its form and keeps one URI for every form;
+  a later form that only adds tags keeps the version, a form that changes what
+  an existing line means raises it, a reader leaves a version it does not know
+  as it is, and a writer keeps a tag it does not know where it stands. Until
+  the first release of a product that writes the extension, its YAML is marked
+  `prerelease: true`.
 
 ## Consequences
 
@@ -47,6 +56,17 @@ before the first release that writes it:
   still can, and a change to an extension's form changes both in step.
 - A published URI is never moved or reused. Removing a page would break every
   file that names it, so an abandoned extension keeps its page.
+- One URI for every form departs from the registries' rule that any revision but
+  a patch takes a new URI. A program that follows that rule may take the YAML of
+  a URI as fixed and meet a raised version under it; the version line, which a
+  reader must check anyway, is what tells them apart. An extension under this
+  rule cannot be submitted to the registries without saying so.
+- The tags inside an extension are undocumented, which GEDCOM 7 recommends
+  against. A program that maps only documented tags cannot name them; it reads
+  them through the extension's own definition or not at all.
+- The URI serves the HTML page, not the YAML the specification recommends
+  serving there: GitHub Pages cannot answer one address with either. The page
+  links each structure's YAML.
 
 ## Alternatives considered
 

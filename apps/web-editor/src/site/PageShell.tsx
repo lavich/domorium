@@ -69,10 +69,12 @@ export function PageShell({ current, children }: PageShellProps) {
             </button>
           </div>
           <nav
-            aria-label="GEDCOM extensions"
+            aria-labelledby="footer-extensions"
             className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm"
           >
-            <span className="text-muted-foreground">GEDCOM extensions</span>
+            <span id="footer-extensions" className="text-muted-foreground">
+              GEDCOM extensions
+            </span>
             <a
               href={PATHS.layout}
               className="py-1 text-muted-foreground hover:text-foreground"

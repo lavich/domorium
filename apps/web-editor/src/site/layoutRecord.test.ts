@@ -6,7 +6,6 @@ import {
   layoutFiles,
   yamlOf,
 } from "./layoutRecord";
-import { PATHS } from "./paths";
 
 const byUri = new Map(
   LAYOUT_STRUCTURES.map((structure) => [structure.uri, structure]),
@@ -58,11 +57,19 @@ describe("the layout record's structures", () => {
 
 describe("the layout record's YAML", () => {
   it("writes one file per structure beside the page", () => {
-    expect(layoutFiles().map((file) => file.path)).toEqual(
-      LAYOUT_STRUCTURES.map(
-        (structure) => `${PATHS.layout}${structure.tag}.yaml`,
-      ),
-    );
+    expect(layoutFiles().map((file) => file.path)).toEqual([
+      "/gedcom/layout/_DMR_LAYOUT.yaml",
+      "/gedcom/layout/_VERS.yaml",
+      "/gedcom/layout/_CARD.yaml",
+      "/gedcom/layout/_FAM.yaml",
+      "/gedcom/layout/_POS.yaml",
+    ]);
+  });
+
+  it("marks every structure as a prerelease until the form is released", () => {
+    for (const file of layoutFiles()) {
+      expect(file.contents, file.path).toContain("\nprerelease: true\n");
+    }
   });
 
   it("writes a structure as the GEDCOM registries' format reads it", () => {
@@ -71,21 +78,31 @@ describe("the layout record's YAML", () => {
       "%YAML 1.2
       ---
       lang: en-US
+
       type: structure
+
       uri: https://domorium.com/gedcom/layout#_POS
+
       extension tags:
         - _POS
+
       specification:
         - "Place"
         - "The place of the centre of a card or node: two numbers, x y, separated by one space, each with at most one digit after the point, with no exponent and never -0."
-        - "x runs along a generation's row, toward its end; y runs across the generations, toward the younger. Both are in one abstract unit, the width of a card and the gap to its neighbour in a row, and share one origin, 0 0; only differences between places carry meaning. The direction a graph is drawn in is not written. A program draws the places at its own size by multiplying both numbers by one coefficient."
-        - "A _POS that is missing or is not two numbers is read as absent."
+        - "x runs along a generation's row, toward its end; y runs across the generations, toward the younger, and is not a generation number: generations are not written. Both are in one abstract unit, the width of a card and the gap to its neighbour in a row in a graph drawn from top to bottom, and share one origin, 0 0; only differences between places carry meaning. The direction a graph is drawn in is not written. A program draws the places at its own size by multiplying both numbers by one coefficient."
+        - "A number is an optional minus, digits, and optionally a point and more digits. A _POS that is missing or is not two such numbers is read as absent."
+
       label: "Place"
+
       payload: "http://www.w3.org/2001/XMLSchema#string"
+
       substructures: {}
+
       superstructures:
         "https://domorium.com/gedcom/layout#_CARD": "{1:1}"
         "https://domorium.com/gedcom/layout#_FAM": "{1:1}"
+
+      prerelease: true
       ...
       "
     `);

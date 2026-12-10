@@ -38,5 +38,6 @@ The address rule and the compatibility rule are a file-format decision for every
 
 ## Risks / Trade-offs
 
-- [The page and the plugin's spec drift apart] → the page names the plugin's spec as its source, and any change to the form changes both, with `_VERS` raised where the meaning changes.
-- [The `/obsidian/` page links to a format before the release that writes it] → the plugin release follows this PR; the link's wording describes the format, not a feature.
+- [The page and the plugin's spec drift apart] → any change to the form changes both in one go, with `_VERS` raised where the meaning changes; the page's reading rules were checked line by line against the plugin's spec in review.
+- [The page and `/obsidian/` describe a feature the released plugin does not have yet, and the site deploys on every merge to `main`] → the user's decision, 2026-12-10: this PR is merged right before the plugin release that writes the record, with the text as it is.
+- [One URI for every form departs from the GEDCOM registries' versioning rule] → the user's decision, 2026-12-10: keep it and say so in ADR 0020 and on the page; the YAML is `prerelease: true` until the plugin release.

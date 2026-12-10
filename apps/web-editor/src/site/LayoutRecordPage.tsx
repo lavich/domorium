@@ -69,9 +69,24 @@ function Points({ children }: { children: ReactNode }) {
   );
 }
 
+function Related({
+  uris,
+  none,
+}: {
+  uris: Record<string, Cardinality>;
+  none: string;
+}) {
+  const related = linked(uris);
+  return related.length === 0
+    ? none
+    : related.map((one) => (
+        <span key={one.tag} className="mr-3 inline-block">
+          <Code>{one.tag}</Code> {countOf(one.cardinality)}
+        </span>
+      ));
+}
+
 function StructureEntry({ structure }: { structure: LayoutStructure }) {
-  const parents = linked(structure.superstructures);
-  const children = linked(structure.substructures);
   return (
     <article
       id={structure.tag}
@@ -99,23 +114,14 @@ function StructureEntry({ structure }: { structure: LayoutStructure }) {
         </dd>
         <dt className="font-medium">Under</dt>
         <dd className="text-muted-foreground">
-          {parents.length === 0
-            ? "The file, as a record"
-            : parents.map((parent) => (
-                <span key={parent.tag} className="mr-3 inline-block">
-                  <Code>{parent.tag}</Code> {countOf(parent.cardinality)}
-                </span>
-              ))}
+          <Related
+            uris={structure.superstructures}
+            none="The file, as a record"
+          />
         </dd>
-        <dt className="font-medium">Holds</dt>
+        <dt className="font-medium">Contains</dt>
         <dd className="text-muted-foreground">
-          {children.length === 0
-            ? "No substructures"
-            : children.map((child) => (
-                <span key={child.tag} className="mr-3 inline-block">
-                  <Code>{child.tag}</Code> {countOf(child.cardinality)}
-                </span>
-              ))}
+          <Related uris={structure.substructures} none="No substructures" />
         </dd>
       </dl>
       <a
@@ -158,14 +164,34 @@ export function LayoutRecordPage() {
         </div>
       </section>
 
-      <Section id="declaration" title="Declaring the tag">
-        <p className="text-muted-foreground">
-          In a GEDCOM 7 file the record's tag is declared under{" "}
-          <Code>HEAD.SCHMA</Code> as <Code>2 TAG _DMR_LAYOUT {LAYOUT_URI}</Code>
-          . The tags inside the record are its own and need no declaration. A
-          GEDCOM 5.5.1 file, or a file that states no version, carries no
-          declaration.
-        </p>
+      <Section id="declaration" title="Declaring and finding the record">
+        <Points>
+          <li>
+            In a GEDCOM 7 file the record's tag is declared under{" "}
+            <Code>HEAD.SCHMA</Code> as{" "}
+            <Code>2 TAG _DMR_LAYOUT {LAYOUT_URI}</Code>, under the file's{" "}
+            <Code>SCHMA</Code> where it has one, else under a new{" "}
+            <Code>1 SCHMA</Code> at the end of <Code>HEAD</Code>. A declaration
+            already there is left as it is. The tags inside the record are its
+            own and need no declaration.
+          </li>
+          <li>
+            A GEDCOM 5.5.1 file, or a file that states no version, carries no
+            declaration.
+          </li>
+          <li>
+            The record is the first top-level record, with an identifier, whose
+            tag the file's <Code>SCHMA</Code> maps to <Code>{LAYOUT_URI}</Code>{" "}
+            — a program may have renamed it — or, where no tag maps to that URI,
+            whose tag is <Code>_DMR_LAYOUT</Code>.
+          </li>
+          <li>
+            Domorium writes the tag <Code>_DMR_LAYOUT</Code> and the identifier{" "}
+            <Code>@DMR_LAYOUT@</Code>, or the first of{" "}
+            <Code>@DMR_LAYOUT2@</Code>, <Code>@DMR_LAYOUT3@</Code>, … that no
+            other record has.
+          </li>
+        </Points>
       </Section>
 
       <Section id="record" title="The record">
@@ -174,7 +200,7 @@ export function LayoutRecordPage() {
             <thead className="bg-muted/60">
               <tr>
                 <th className="px-3 py-2 font-medium">Tag</th>
-                <th className="px-3 py-2 font-medium">Holds</th>
+                <th className="px-3 py-2 font-medium">Value</th>
                 <th className="px-3 py-2 font-medium">Under</th>
               </tr>
             </thead>
@@ -213,20 +239,24 @@ export function LayoutRecordPage() {
         <Points>
           <li>
             <Code>_POS</Code> holds two numbers, <Code>x y</Code>, separated by
-            one space, each with at most one digit after the point, with no
-            exponent and never <Code>-0</Code>.
+            one space. A writer gives each at most one digit after the point,
+            with no exponent and never <Code>-0</Code>; a reader takes a number
+            as an optional minus, digits, and optionally a point and more
+            digits.
           </li>
           <li>
             <Code>x</Code> runs along a generation's row, toward its end;{" "}
             <Code>y</Code> runs across the generations, toward the younger.
+            Generations themselves are not written: <Code>y</Code> is not a
+            generation number, and a generation need not fall on a whole unit.
           </li>
           <li>
             Both are in one abstract unit, so the picture keeps its proportions:
             a distance of 1 is the same length either way. Domorium takes the
-            width of a card and the gap to its neighbour in a row as 1, so cards
-            at <Code>1 1</Code>, <Code>2 1</Code> and <Code>3 1</Code> stand
-            side by side, and a card at <Code>2 2</Code> stands below the middle
-            one.
+            width of a card and the gap to its neighbour in a row, in a graph
+            drawn from top to bottom, as 1, so cards at <Code>1 1</Code>,{" "}
+            <Code>2 1</Code> and <Code>3 1</Code> stand side by side, and a card
+            at <Code>2 2</Code> stands below the middle one.
           </li>
           <li>
             All places share one origin, <Code>0 0</Code>. Only the differences
@@ -266,8 +296,9 @@ export function LayoutRecordPage() {
             puts it; Domorium puts it between the spouses.
           </li>
           <li>
-            A record whose <Code>_VERS</Code> the program does not know is left
-            as it is, neither drawn from nor written.
+            A record whose <Code>_VERS</Code> the program does not know, or that
+            has no <Code>_VERS</Code>, is left as it is. Domorium then neither
+            draws from it nor writes it, and lays the graph out itself.
           </li>
           <li>
             Where a file holds more than one layout record, the first is used
@@ -280,18 +311,25 @@ export function LayoutRecordPage() {
         <Points>
           <li>
             A tag the program does not know is skipped when reading, and kept
-            where it stands when writing: a line of the record after the lines
-            above, and a line under a <Code>_CARD</Code> or <Code>_FAM</Code>{" "}
-            under it, removed together with it.
+            where it stands when writing: a line of the record, with its
+            substructures, after the known lines; a line under a{" "}
+            <Code>_CARD</Code> or <Code>_FAM</Code> under it, after its{" "}
+            <Code>_POS</Code>, moving with it and removed together with it.
           </li>
           <li>
             A later form that only adds tags, without changing what the ones on
-            this page mean, keeps <Code>_VERS 1</Code>. A form that changes what
-            an existing line means raises <Code>_VERS</Code>.
+            this page mean, keeps <Code>_VERS 1</Code> and this URI. A form that
+            changes what an existing line means raises <Code>_VERS</Code>, still
+            under this URI. This departs from the GEDCOM registries' rule that
+            any revision but a patch takes a new URI: the URI is already written
+            into files, and a reader keyed to <Code>_VERS</Code> leaves a form
+            it does not know alone either way.
           </li>
           <li>
             Domorium rewrites a record in place, changing only the lines of what
-            moved, and writes a new one just before <Code>0 TRLR</Code>.
+            moved, and writes a new one just before <Code>0 TRLR</Code>, or at
+            the end of a file that has no trailer, with the file's own line
+            ending.
           </li>
         </Points>
       </Section>
@@ -310,8 +348,9 @@ export function LayoutRecordPage() {
 
       <Section id="removing" title="Removing it">
         <p className="text-muted-foreground">
-          Deleting the record, and its declaration where no other record needs
-          it, returns a graph to its automatic layout. Nothing else changes.
+          Deleting the record, its declaration where no other record needs it,
+          and a <Code>SCHMA</Code> left empty, returns a graph to its automatic
+          layout. Nothing else changes.
         </p>
       </Section>
     </PageShell>

@@ -122,6 +122,7 @@ describe("the site's pages", () => {
   });
 
   it("leads every internal link to a path the site publishes", () => {
+    const written = layoutFiles().map((file) => file.path);
     for (const page of [...pages, notFound]) {
       const body = page.body;
       if (!body) {
@@ -129,7 +130,6 @@ describe("the site's pages", () => {
       }
       const links = internalLinks(renderToStaticMarkup(body));
       expect(links.length, page.title).toBeGreaterThan(0);
-      const written = layoutFiles().map((file) => file.path);
       for (const href of links) {
         expect([...declared, ...written], `${page.title} → ${href}`).toContain(
           href,
@@ -138,7 +138,7 @@ describe("the site's pages", () => {
     }
   });
 
-  it("links the landing page to the editor and to every integration", () => {
+  it("links the landing page to every path the site publishes", () => {
     const landing = pageAt(PATHS.home);
     const links = internalLinks(renderToStaticMarkup(landing?.body));
     for (const path of declared) {
