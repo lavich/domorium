@@ -408,6 +408,28 @@ describe.each([
   });
 });
 
+describe.each(DIALECTS)("a structure under the trailer in %s", (_, header) => {
+  const service = new GedcomLanguageService(
+    textOf([...header, "0 @I1@ INDI", "0 TRLR"]),
+  );
+  const trailerLine = header.length + 1;
+
+  it.each(["_X", "NOTE"])("refuses the tag %s", (tag) => {
+    expect(
+      refused(
+        service.addStructure(
+          { line: trailerLine, character: 0 },
+          tag,
+          {
+            value: "y",
+          },
+          0,
+        ),
+      ).code,
+    ).toBe("unknown-field");
+  });
+});
+
 it("refuses an edit in a document with no dialect", () => {
   const service = new GedcomLanguageService("0 @I1@ INDI\n1 NAME A /B/\n");
 
