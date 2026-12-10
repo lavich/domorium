@@ -222,6 +222,11 @@ that a caller can write its own message from the facts rather than from the Engl
 - **WHEN** `TRAN` is added to a 5.5.1 `NAME`
 - **THEN** the service refuses with `unknown-field`
 
+#### Scenario: A structure under the trailer
+
+- **WHEN** a structure is added under `TRLR`, an extension tag among them
+- **THEN** the service refuses with `unknown-field`
+
 #### Scenario: A warning passes
 
 - **WHEN** an edit leaves a problem the validator reports as a warning

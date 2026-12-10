@@ -351,6 +351,9 @@ export function addStructure(
   if (!parent) {
     return refusal("not-a-structure", "There is no structure on that line.");
   }
+  if (parent.level === 0 && parent.tokens.TAG?.value === "TRLR") {
+    return refusal("unknown-field", "The trailer takes no substructure.");
+  }
   const parentPath = structurePath(parent);
   if (reciprocalIn(parentPath, tag, input)) {
     return reciprocalRefusal();
