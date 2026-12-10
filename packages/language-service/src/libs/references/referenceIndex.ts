@@ -40,9 +40,11 @@ export class ReferenceIndex {
     private readonly isValidDeclaration: (node: ASTNode) => boolean = (node) =>
       node.level === 0 && !node.parent,
   ) {
+    const unchecked: Occurrence[] = [];
     for (const node of nodes) {
-      this.visit(node, node.tokens[TokenNames.TAG]?.value);
+      this.visit(node, node.tokens[TokenNames.TAG]?.value, false, unchecked);
     }
+    this.addDeclaredExtensionUsages(unchecked);
   }
 
   /**
@@ -85,8 +87,14 @@ export class ReferenceIndex {
     return this.byId.values();
   }
 
-  private visit(node: ASTNode, recordTag?: string): void {
+  private visit(
+    node: ASTNode,
+    recordTag: string | undefined,
+    inExtension: boolean,
+    unchecked: Occurrence[],
+  ): void {
     const fieldTag = node.tokens[TokenNames.TAG]?.value;
+    const underExtension = inExtension || fieldTag?.startsWith("_") === true;
     const declaration = node.tokens[TokenNames.POINTER];
     const usage = node.tokens[TokenNames.XREF];
 
@@ -106,13 +114,35 @@ export class ReferenceIndex {
       this.add(
         new Occurrence(usage.value, "usage", fieldTag, recordTag, usage),
       );
+    } else if (
+      fieldTag &&
+      usage &&
+      underExtension &&
+      !node.tokens[TokenNames.UNREADABLE]
+    ) {
+      unchecked.push(
+        new Occurrence(usage.value, "usage", fieldTag, recordTag, usage),
+      );
     }
 
     const childRecordTag =
       node.level === 0 && fieldTag !== undefined ? fieldTag : recordTag;
     for (const child of node.children) {
-      this.visit(child, childRecordTag);
+      this.visit(child, childRecordTag, underExtension, unchecked);
     }
+  }
+
+  private addDeclaredExtensionUsages(unchecked: Occurrence[]): void {
+    const declared = unchecked.filter(
+      ({ id }) => this.byId.get(id)?.declarations.length,
+    );
+    if (declared.length === 0) {
+      return;
+    }
+    declared.forEach((occurrence) => this.add(occurrence));
+    this.occurrences.sort((left, right) =>
+      comparePositions(left.range.start, right.range.start),
+    );
   }
 
   private add(occurrence: Occurrence): void {

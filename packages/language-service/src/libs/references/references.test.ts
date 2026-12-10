@@ -84,3 +84,87 @@ describe("XREF navigation", () => {
     ).toEqual([]);
   });
 });
+
+describe("pointers under an extension tag", () => {
+  const extensionText = (payload: string) =>
+    [
+      "0 HEAD",
+      "1 GEDC",
+      "2 VERS 7.0",
+      "1 SCHMA",
+      "2 TAG _LINK https://example.com/link",
+      "0 @I1@ INDI",
+      "0 @I2@ INDI",
+      "0 @X1@ _LINK",
+      `1 _TO ${payload}`,
+      "0 TRLR",
+    ].join("\n");
+  const toRange = {
+    start: { line: 8, character: 6 },
+    end: { line: 8, character: 10 },
+  };
+
+  it("finds a pointer to a declared record", () => {
+    const service = new GedcomLanguageService(extensionText("@I2@"), 1);
+
+    expect(
+      service.getReferences(
+        { line: 6, character: 3 },
+        { includeDeclaration: false },
+      ),
+    ).toEqual([toRange]);
+    expect(
+      service.getReferences(
+        { line: 8, character: 8 },
+        { includeDeclaration: false },
+      ),
+    ).toEqual([toRange]);
+  });
+
+  it("finds the pointer when the record is declared after it", () => {
+    const service = new GedcomLanguageService(
+      [
+        "0 HEAD",
+        "1 GEDC",
+        "2 VERS 7.0",
+        "1 SCHMA",
+        "2 TAG _LINK https://example.com/link",
+        "0 @X1@ _LINK",
+        "1 _TO @I2@",
+        "0 @I2@ INDI",
+        "0 TRLR",
+      ].join("\n"),
+      1,
+    );
+
+    expect(
+      service.getReferences(
+        { line: 7, character: 3 },
+        { includeDeclaration: true },
+      ),
+    ).toEqual([
+      {
+        start: { line: 6, character: 6 },
+        end: { line: 6, character: 10 },
+      },
+      {
+        start: { line: 7, character: 2 },
+        end: { line: 7, character: 6 },
+      },
+    ]);
+  });
+
+  it.each(["@VOID@", "@I9@", "@I2@ and more", "@@", "plain text"])(
+    "does not count the payload %s",
+    (payload) => {
+      const service = new GedcomLanguageService(extensionText(payload), 1);
+
+      expect(
+        service.getReferences(
+          { line: 6, character: 3 },
+          { includeDeclaration: false },
+        ),
+      ).toEqual([]);
+    },
+  );
+});

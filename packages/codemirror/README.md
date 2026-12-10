@@ -100,7 +100,9 @@ wait this package gives its own tag tooltip. Closing never waits: leaving a
 pointer clears the preview at once.
 
 `createStandaloneEditorExtensions` is an optional preset for a complete
-standalone editor; its lint gutter follows the `diagnostics` option. Embedded
+standalone editor; its lint gutter follows the `diagnostics` option. It allows
+more than one selection range and draws the selection itself, so a command such
+as select-all-matches from `@codemirror/search` keeps every range it makes. Embedded
 hosts such as IDEs and note-taking applications usually provide their own editor
 shell and should use only the extensions they need, composing their own theme
 and highlight style on top of the preset rather than restating it.
