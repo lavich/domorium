@@ -350,16 +350,24 @@ A pointer that the standard pairs with a pointer on the record it names, such as
 family, SHALL be described as having
 a reciprocal. Adding, setting or removing it, or removing a structure that holds one
 beneath it, SHALL be refused with `reciprocal-pointer-unsupported` and change nothing,
-until the service writes both sides of the pair.
+because these operations write one structure. The refusal's message SHALL name linking and
+unlinking a person and a family as what writes both sides of the pair; for the `FAMC` of an
+event, which no operation writes, it SHALL say so.
 
 #### Scenario: A child family added to a person
 
 - **WHEN** a `FAMC` is added to an `INDI`
 - **THEN** the service refuses with `reciprocal-pointer-unsupported`
+- **AND** the message names linking
 
 #### Scenario: A child family added to a birth
 
 - **WHEN** a `FAMC` is added to a `BIRT`
+- **THEN** the service refuses with `reciprocal-pointer-unsupported`
+
+#### Scenario: A structure that holds a paired pointer is removed
+
+- **WHEN** a `BIRT` is removed that holds a `FAMC` beneath it
 - **THEN** the service refuses with `reciprocal-pointer-unsupported`
 
 #### Scenario: A pointer with no reciprocal
