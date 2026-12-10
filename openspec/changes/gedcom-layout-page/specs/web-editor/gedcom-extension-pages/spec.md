@@ -18,6 +18,15 @@ Each GEDCOM extension a Domorium product writes into a file SHALL be described b
 - **WHEN** `/gedcom/layout/v1/` is fetched and no JavaScript executes
 - **THEN** the whole description is in the HTML
 
+### Requirement: An extension has an overview of its versions
+
+Each extension SHALL also have a page at `/gedcom/<name>/` that says what the extension is and lists every version of its form, each with its URI, whether it is current, and a link to its page. Each version's page SHALL link back to it. The links into an extension from the rest of the site SHALL lead to this page, which does not move when a version is added.
+
+#### Scenario: The layout record's overview
+
+- **WHEN** `/gedcom/layout/` is rendered
+- **THEN** it lists version 1 with `https://domorium.com/gedcom/layout/v1` and links to `/gedcom/layout/v1/`, which links back
+
 ### Requirement: Each structure is described on its own, for a person and for a program
 
 An extension's page SHALL describe each of its structures in a section of its own, at an anchor named by the structure's tag, giving its URI, its payload, the structures it stands under and those it holds with their cardinalities. The site SHALL publish beside the page one file per structure, `/gedcom/<name>/<tag>.yaml`, in the FamilySearch GEDCOM YAML format the GEDCOM registries use, and the page SHALL link each section to its file. The page and the files SHALL be generated from one definition. The URI of the extension's top structure SHALL be the URI a file declares; the URI of a structure inside it SHALL be that URI followed by `#` and the structure's tag, and SHALL NOT be written into a GEDCOM file, which declares only the top tag. Until the first release of the product that writes an extension, its YAML files SHALL be marked `prerelease: true`.
@@ -70,9 +79,14 @@ The footer of every page SHALL link to each extension page. The page of the inte
 #### Scenario: From the footer
 
 - **WHEN** any page of the site is rendered
-- **THEN** its footer links to `/gedcom/layout/v1/`
+- **THEN** its footer links to `/gedcom/layout/`
 
 #### Scenario: From the Obsidian page
 
 - **WHEN** `/obsidian/` is rendered
-- **THEN** it links to `/gedcom/layout/v1/`, naming the layout record
+- **THEN** it links to `/gedcom/layout/`, naming the layout record
+
+#### Scenario: Every page reachable
+
+- **WHEN** the internal links are followed from the landing page
+- **THEN** every published page is reached, the version pages through their overview

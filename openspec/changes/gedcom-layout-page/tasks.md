@@ -6,6 +6,7 @@ This change adds a capability and modifies none; it does not depend on the open 
 - [x] 1.2 Link the page from the footer of every page and from `/obsidian/` through an optional `formats` list on `Integration`. In `routes.test.tsx`, expect every page's footer to link to `/gedcom/layout/v1/` and `/obsidian/` to link to it. Verify with `npm run test:run -w apps/web-editor`
 - [x] 1.3 Build the site and check `dist/gedcom/layout/v1/index.html` holds the whole page and `sitemap.xml` lists it; look at the page at desktop and phone width in both themes. Verify with `npm run build -w apps/web-editor`
 - [x] 1.4 Define the five structures once in `layoutRecord.ts`, draw a section per structure at its tag's anchor with a link to its YAML file, and write the files from `prerender-site.mjs`. In `layoutRecord.test.ts`, expect each URI defined once, the record the only structure with no superstructure, both ends of every relation agreeing, `_CARD` and `_FAM` pointing at an individual and a family, and the YAML of `_POS` as a snapshot; run the five built files through the schema checker of FamilySearch's GEDCOM registries. Verify with `npm run test:run -w apps/web-editor`
+- [x] 1.5 Add the overview at `/gedcom/layout/` listing the versions and linking each, the version page linking back, and the footer and `/obsidian/` linking the overview. In `routes.test.tsx`, expect the overview and the version page to link each other and every page to be reached from the landing page by its links. Verify with `npm run test:run -w apps/web-editor`
 
 ## 2. The decision
 

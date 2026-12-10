@@ -12,7 +12,7 @@ The user's decisions, in their words and by date:
 - 2026-12-10, on an ADR: «Да, короткий ADR» — Domorium's GEDCOM extensions are published at `domorium.com/gedcom/<name>/`.
 - 2026-12-10, on describing each tag: «да, делай 2 и 3 в этом PR» — a section per tag at its own anchor, and a YAML file per structure in the GEDCOM registries' format.
 - 2026-12-10, after review: «Своё правило + prerelease» — one URI and `_VERS` for every form, the departure from the registries' rule stated, the YAML marked `prerelease: true` until the plugin release; «По URI, иначе по тегу» — the record is found by the URI its tag is mapped to, else by `_DMR_LAYOUT`; «Мержить сайт перед релизом» — this PR is merged right before the plugin release that writes the record.
-- 2026-12-10: «да, добавляй /v1» — the URI is `https://domorium.com/gedcom/layout/v1`; a form that changes what an existing line means takes `/v2` and `_VERS 2`, a form that only adds tags keeps both; «стоит ли сразу расширить набор тэгов?» — answered no: tags are added with the feature that writes them.
+- 2026-12-10: «да, добавляй /v1» — the URI is `https://domorium.com/gedcom/layout/v1`; a form that changes what an existing line means takes `/v2` and `_VERS 2`, a form that only adds tags keeps both; «стоит ли сразу расширить набор тэгов?» — answered no: tags are added with the feature that writes them; «да, сделай общую страницу со ссылкой на v1» — an overview at `/gedcom/layout/` listing the versions, which the footer and `/obsidian/` link to.
 
 The proposed scope:
 

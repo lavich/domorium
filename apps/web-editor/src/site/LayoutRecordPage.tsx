@@ -136,12 +136,18 @@ function StructureEntry({ structure }: { structure: LayoutStructure }) {
 
 export function LayoutRecordPage() {
   return (
-    <PageShell current={PATHS.layout}>
+    <PageShell current={PATHS.layoutV1}>
       <section className="border-b">
         <div className="mx-auto w-full max-w-3xl px-4 py-14 sm:px-8 sm:py-20">
           <span className="inline-flex items-center rounded-full bg-accent px-3 py-1 font-mono text-[0.7rem] text-accent-foreground">
             GEDCOM extension · version 1
-          </span>
+          </span>{" "}
+          <a
+            href={PATHS.layout}
+            className="ml-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Every version
+          </a>
           <h1 className="mt-6 text-[2.1rem] leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl">
             The graph layout record
           </h1>

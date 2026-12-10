@@ -110,7 +110,7 @@ export const tagOf = (uri: string) =>
   LAYOUT_STRUCTURES.find((structure) => structure.uri === uri)?.tag ?? uri;
 
 export const yamlPath = (structure: LayoutStructure) =>
-  `${PATHS.layout}${structure.tag}.yaml`;
+  `${PATHS.layoutV1}${structure.tag}.yaml`;
 
 const quoted = (text: string) => JSON.stringify(text);
 

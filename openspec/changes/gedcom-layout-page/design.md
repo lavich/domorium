@@ -24,6 +24,10 @@ The record's form is decided in the plugin's change `graph-manual-arrangement` (
 
 `layoutRecord.ts` defines the five structures — tag, URI, label, payload, specification, substructures and superstructures with cardinalities — and renders each to the FamilySearch GEDCOM YAML format with a small writer of its own (the site has no YAML dependency, and the format here is a fixed shape of strings and maps). The page draws its table and a section per structure from it; `prerender-site.mjs` writes the YAML files beside the page. Only `_DMR_LAYOUT` is declared in a file, at `https://domorium.com/gedcom/layout/v1`; the structures inside it have `…/layout#<tag>`, which reaches the page's section for that tag. Declaring every tag in `HEAD.SCHMA`, as GEDCOM 7 recommends, would add a line per tag to every file and give the short tags a meaning across the whole file (ADR 0020).
 
+### The overview and the version pages
+
+`PATHS.layout` is the overview, `/gedcom/layout/`, and `PATHS.layoutV1` the page of version 1. The rest of the site links the overview, so a new version changes no link outside it. The landing page reaches the version pages through the footer and the overview; the test that every path is linked from the landing page becomes the spec's own (the editor and every integration) plus a crawl from the landing page that must reach every published page.
+
 ### Links
 
 The footer gains a second line of links, "GEDCOM extensions", with the layout record; the landing page reaches it through the footer, which satisfies the test that it links to every path. `Integration` gains an optional `formats` list rendered on its page under the features; Obsidian's names the layout record.

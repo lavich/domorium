@@ -138,12 +138,39 @@ describe("the site's pages", () => {
     }
   });
 
-  it("links the landing page to every path the site publishes", () => {
+  it("links the landing page to the editor and to every integration", () => {
     const landing = pageAt(PATHS.home);
     const links = internalLinks(renderToStaticMarkup(landing?.body));
-    for (const path of declared) {
+    for (const path of [PATHS.editor, ...INTEGRATIONS.map((one) => one.path)]) {
       expect(links, path).toContain(path);
     }
+  });
+
+  it("reaches every page from the landing page by its links", () => {
+    const reached = new Set<string>([PATHS.home]);
+    const queue: string[] = [PATHS.home];
+    for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+      const body = pageAt(path)?.body;
+      for (const href of body
+        ? internalLinks(renderToStaticMarkup(body))
+        : []) {
+        if (!reached.has(href) && declared.includes(href)) {
+          reached.add(href);
+          queue.push(href);
+        }
+      }
+    }
+    expect([...reached].sort()).toEqual([...declared].sort());
+  });
+
+  it("leads from the layout record's overview to each version", () => {
+    const links = internalLinks(
+      renderToStaticMarkup(pageAt(PATHS.layout)?.body),
+    );
+    expect(links).toContain(PATHS.layoutV1);
+    expect(
+      internalLinks(renderToStaticMarkup(pageAt(PATHS.layoutV1)?.body)),
+    ).toContain(PATHS.layout);
   });
 
   it("links each integration page to its siblings and to the editor", () => {
@@ -371,7 +398,7 @@ describe("the site's pages", () => {
   });
 
   it("describes every structure of the layout record at its URI", () => {
-    const markup = readable(renderToStaticMarkup(pageAt(PATHS.layout)?.body));
+    const markup = readable(renderToStaticMarkup(pageAt(PATHS.layoutV1)?.body));
     expect(markup).toContain(LAYOUT_URI);
     for (const structure of LAYOUT_STRUCTURES) {
       expect(markup, structure.tag).toContain(`id="${structure.tag}"`);
@@ -382,7 +409,7 @@ describe("the site's pages", () => {
   });
 
   it("works the layout record's example through at another card size", () => {
-    const markup = readable(renderToStaticMarkup(pageAt(PATHS.layout)?.body));
+    const markup = readable(renderToStaticMarkup(pageAt(PATHS.layoutV1)?.body));
     expect(markup).toContain("_POS 3.3 -1.5");
     expect(markup).toMatch(/792 along the row.*360 toward the older/s);
   });

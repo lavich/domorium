@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { INTEGRATIONS } from "./integrations";
 import { IntegrationPage } from "./IntegrationPage";
 import { LandingPage } from "./LandingPage";
+import { LayoutOverviewPage } from "./LayoutOverviewPage";
 import { LayoutRecordPage } from "./LayoutRecordPage";
 import { NotFoundPage } from "./NotFoundPage";
 import { absolute, PATHS, type SitePath } from "./paths";
@@ -76,7 +77,23 @@ export const pages: SitePage[] = [
   })),
   {
     path: PATHS.layout,
-    title: "Graph layout record — a GEDCOM extension by Domorium",
+    title: "Graph layout record — GEDCOM extension versions",
+    description:
+      "The _DMR_LAYOUT record keeps a family graph arranged by hand in a GEDCOM file. Every version of its form, each with the URI a file declares and its own page.",
+    structuredData: [
+      techArticle({
+        headline: "The graph layout record",
+        description:
+          "The versions of the _DMR_LAYOUT extension record, which keeps a family graph arranged by hand in a GEDCOM file.",
+        path: PATHS.layout,
+      }),
+      breadcrumb("Graph layout record", PATHS.layout),
+    ],
+    body: <LayoutOverviewPage />,
+  },
+  {
+    path: PATHS.layoutV1,
+    title: "Graph layout record v1 — a GEDCOM extension by Domorium",
     description:
       "The _DMR_LAYOUT record keeps a family graph arranged by hand in the GEDCOM file itself: its tags, its places and how any program can draw them at its card size.",
     structuredData: [
@@ -84,9 +101,9 @@ export const pages: SitePage[] = [
         headline: "The graph layout record",
         description:
           "How the _DMR_LAYOUT extension record keeps a family graph arranged by hand in a GEDCOM file, and how another program reads and writes it.",
-        path: PATHS.layout,
+        path: PATHS.layoutV1,
       }),
-      breadcrumb("Graph layout record", PATHS.layout),
+      breadcrumb("Graph layout record, version 1", PATHS.layoutV1),
     ],
     body: <LayoutRecordPage />,
   },
