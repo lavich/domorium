@@ -60,10 +60,17 @@ const [unresolved] = service
   .filter(({ code }) => code === "unresolved-xref");
 
 service.getCodeActions(unresolved.range, [unresolved], 0);
-// "Create INDI record @I9@"      — the record the author named, first
+// "Create INDI record @I9@ linked from @F1@"
+//                                — the record the author named, with its FAMS @F1@, first
 // "Replace with @I1@ — Ada"      — only where one candidate is plausibly meant
 // "Point at nothing (@VOID@)"    — GEDCOM 7 only, last
 ```
+
+A created record carries the other half of every pointer to it that the standard pairs: a
+missing `FAM` gets a `CHIL` for each person whose `FAMC`, or whose event's `FAMC`, names it,
+and a missing `INDI` gets a `FAMC` or a `FAMS` for each family that names it as a child or a
+spouse. A `FAMS` does not say which spouse its person is, so one `FAMS` gives two creations,
+`(husband)` then `(wife)`, and two give none.
 
 A replacement appears only where one candidate is nearer to the XREF than every
 other and within two edits of it. Where two are equally near, none is offered:
@@ -151,7 +158,8 @@ answers for a structure that is not in the text yet, such as `INDI.NAME.TRAN`. A
 field lists the records it may name, and says whether its pair on the other record exists:
 `FAMC`, `FAMS`, `CHIL`, `HUSB` and `WIFE`, and the `FAMC` of an event, are written on one side
 by no operation. Adding, setting or removing one, or removing a structure that holds one, is
-refused with `reciprocal-pointer-unsupported`.
+refused with `reciprocal-pointer-unsupported`; `linkFamily` and `unlinkFamily`, below, write
+and remove both sides.
 
 An edit touches only the lines it writes. The service chooses the level, the place among
 the siblings, the line terminator, `CONT` for a line break, `CONC` where 5.5.1 needs it, and
@@ -167,7 +175,8 @@ replaced, and every other line beneath the record stays; `validateValue` with
 `{ replacing: true }` checks that value too. A value for a structure the standard gives none,
 a record such as `INDI` or `HEAD` or a substructure such as `MAP`, is refused with
 `value-not-allowed`; emptying a 7.0 record that holds nothing else, or a 5.5.1 note, is
-refused with `value-required`. A whole record is not removed, and an extension tag that
+refused with `value-required`. A whole record is removed by `deleteRecord`, below, not by
+`removeStructure`, and an extension tag that
 `SCHMA` declares as a standard record is still treated as an extension.
 
 A GEDCOM 7 `FILE`, and the `TRAN` beneath it, takes its value as GEDCOM spells it, a URI
@@ -233,6 +242,51 @@ Positions shift with every edit, so the order a caller keeps is: update the serv
 the current text, describe, edit with the version the description gave, and describe
 again. A live editor changes under an open form, so an edit made against text that has
 moved is refused with `stale-document`; read the description again and retry.
+
+## Creating, deleting and linking records
+
+`createRecord` writes a record before the trailer and chooses its identifier: a prefix by tag
+(`I`, `F`, `S`, `R`, `O`, `N` for `NOTE` and `SNOTE`, `U` for `SUBM`, `X` for any other) and
+one more than the highest number of that prefix any record declares or any line points at.
+`deleteRecord` removes a record and every line that points at it, and lists those lines in
+document order in `removed`, each with the record that held it — its identifier, or its tag
+where it has none, such as `HEAD`.
+`linkFamily` and `unlinkFamily` write and remove both halves of a link between a person and a
+family; the caller names the role, `CHIL`, `HUSB` or `WIFE`, and nothing is read from `SEX`.
+
+```typescript
+const tree = new GedcomLanguageService(
+  "0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n0 @F1@ FAM\n0 TRLR\n",
+);
+
+tree.createRecord(
+  "INDI",
+  { children: [{ tag: "NAME", value: "Ada /Lee/" }] },
+  0,
+);
+// { ok: true, xref: "@I2@", edit, warnings: [] } — "0 @I2@ INDI" and its NAME before "0 TRLR"
+
+tree.linkFamily({ individual: "@I1@", family: "@F1@", role: "HUSB" }, 0);
+// { ok: true, edit, warnings: [] } — "1 FAMS @F1@" in @I1@ and "1 HUSB @I1@" in @F1@
+
+tree.deleteRecord("@F1@", 0);
+// { ok: true, edit, warnings: [], removed: [] } — once linked, removed lists the FAMS of @I1@
+```
+
+Linking writes only the half that is missing, so it completes a one-sided link, and linking a
+pair already linked answers an empty edit. Unlinking a child also removes the `FAMC` of the
+person's events that names the family; unlinking one spouse role keeps the person's `FAMS`
+while the family names them in the other. A created record's substructures may not hold a
+paired pointer (`reciprocal-pointer-unsupported`): create, then link.
+
+Each answers an edit or a refusal as the structure operations do, revalidates the result, and
+refuses an error it would add: a `FAMC` an `SLGC` requires in 7.0, or the `SUBM` a 5.5.1
+header requires, keeps the record it names. An identifier declared nowhere is refused with
+`unresolved-declaration`, one declared twice with `duplicate-declaration`, a family given where
+a person belongs or the reverse with `wrong-record-type`, a role that is not one with
+`unknown-field`, and a second husband or wife with `cardinality-exceeded`. `createRecord`
+refuses `HEAD`, `TRLR`, and a tag the dialect does not define at the top level and that is
+not an extension tag, with `unknown-field`.
 
 ## The record a pointer names
 

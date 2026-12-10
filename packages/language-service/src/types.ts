@@ -86,7 +86,8 @@ export type EditRefusalCode =
   | "unsupported-fix"
   | "unwritable-file-target"
   | "not-a-sibling"
-  | "reading-changed";
+  | "reading-changed"
+  | "wrong-record-type";
 
 export interface EditRefusal {
   ok: false;
@@ -324,6 +325,30 @@ export interface StructureEditResult {
   ok: true;
   edit: WorkspaceEdit;
   warnings: Diagnostic[];
+}
+
+export interface RecordCreateResult extends StructureEditResult {
+  xref: string;
+}
+
+export interface RemovedPointer {
+  /** The record that held the line: its identifier, or its tag where it has none. */
+  record: string;
+  tag: string;
+  /** The line and the lines beneath it, as they were read. */
+  range: Range;
+}
+
+export interface RecordDeleteResult extends StructureEditResult {
+  removed: RemovedPointer[];
+}
+
+export type FamilyRole = "CHIL" | "HUSB" | "WIFE";
+
+export interface FamilyLink {
+  individual: string;
+  family: string;
+  role: FamilyRole;
 }
 
 export type MoveTarget = { before: Position } | { end: true };

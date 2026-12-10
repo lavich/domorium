@@ -104,7 +104,7 @@ describe("GEDCOM editor extensions", () => {
     const actions = getDiagnosticActions(language, diagnostic, apply);
 
     expect(actions.map(({ name }) => name)).toEqual([
-      "Create INDI record @I9@",
+      "Create INDI record @I9@ linked from @F1@",
       "Replace with @I1@",
       "Point at nothing (@VOID@)",
     ]);

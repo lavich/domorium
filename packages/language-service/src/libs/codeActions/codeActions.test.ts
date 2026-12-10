@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GedcomLanguageService } from "../../languageService";
+import type { CodeAction, WorkspaceEdit } from "../../types";
+import { applyEdits } from "../position/applyEdits";
 import { getCodeActions } from "./codeActions";
 
 const documentText = [
@@ -23,7 +25,7 @@ describe("code actions", () => {
 
     expect(service.getCodeActions(diagnostic.range, [diagnostic], 3)).toEqual([
       {
-        title: "Create INDI record @I9@",
+        title: "Create INDI record @I9@ linked from @F1@",
         kind: "quickfix",
         diagnostics: [diagnostic],
         edit: {
@@ -34,7 +36,7 @@ describe("code actions", () => {
                 start: { line: 6, character: 0 },
                 end: { line: 6, character: 0 },
               },
-              newText: "0 @I9@ INDI\n",
+              newText: "0 @I9@ INDI\n1 FAMS @F1@\n",
             },
           ],
         },
@@ -75,7 +77,10 @@ describe("code actions", () => {
 
     expect(
       actions.map((action) => ("title" in action ? action.title : "")),
-    ).toEqual(["Create INDI record @I9@", "Point at nothing (@VOID@)"]);
+    ).toEqual([
+      "Create INDI record @I9@ linked from @F1@",
+      "Point at nothing (@VOID@)",
+    ]);
   });
 
   // A document-sized list of xrefs is not a quick fix. Completion inside @…@
@@ -435,11 +440,12 @@ describe("code actions", () => {
       .getCodeActions(diagnostic.range, [diagnostic], 1)
       .find(
         (action) =>
-          "title" in action && action.title === "Create INDI record @I9@",
+          "title" in action &&
+          action.title === "Create INDI record @I9@ linked from @F1@",
       )!;
 
     const inserted = "edit" in create ? create.edit.edits[0].newText : "";
-    expect(inserted).toBe(`0 @I9@ INDI${eol}`);
+    expect(inserted).toBe(`0 @I9@ INDI${eol}1 FAMS @F1@${eol}`);
   });
 
   it("creates no record for a version with no dialect", () => {
@@ -536,4 +542,154 @@ describe("code actions", () => {
     expect(Array.isArray(actions) && actions.length).toBe(2000);
     expect(elapsed).toBeLessThan(2000);
   }, 120_000);
+});
+
+describe("a created record carries the other half of each pointer", () => {
+  const G7 = ["0 HEAD", "1 GEDC", "2 VERS 7.0"];
+  const creations = (records: string[]) => {
+    const text = [...G7, ...records, "0 TRLR"].join("\n");
+    const service = new GedcomLanguageService(text, 1);
+    const diagnostic = service
+      .getDiagnostics()
+      .find(({ code }) => code === "unresolved-xref")!;
+    return service
+      .getCodeActions(diagnostic.range, [diagnostic], 1)
+      .filter(
+        (action): action is CodeAction & { edit: WorkspaceEdit } =>
+          "edit" in action && action.title.startsWith("Create"),
+      )
+      .map((action) => ({
+        title: action.title,
+        text: action.edit.edits[0].newText,
+        after: applyEdits(text, action.edit.edits),
+      }));
+  };
+
+  it("gives a missing child family the child", () => {
+    const [created] = creations(["0 @I1@ INDI", "1 FAMC @F9@"]);
+
+    expect(created.title).toBe("Create FAM record @F9@ linked from @I1@");
+    expect(created.text).toBe("0 @F9@ FAM\n1 CHIL @I1@\n");
+    expect(new GedcomLanguageService(created.after).getDiagnostics()).toEqual(
+      [],
+    );
+  });
+
+  it("gives a missing family each child that names it", () => {
+    expect(
+      creations(["0 @I1@ INDI", "1 FAMC @F9@", "0 @I2@ INDI", "1 FAMC @F9@"]),
+    ).toMatchObject([
+      {
+        title: "Create FAM record @F9@ linked from @I1@, @I2@",
+        text: "0 @F9@ FAM\n1 CHIL @I1@\n1 CHIL @I2@\n",
+      },
+    ]);
+  });
+
+  it("gives the child family of a birth the person who was born", () => {
+    expect(creations(["0 @I1@ INDI", "1 BIRT", "2 FAMC @F9@"])).toMatchObject([
+      { text: "0 @F9@ FAM\n1 CHIL @I1@\n" },
+    ]);
+  });
+
+  it("writes one child for a person whose birth names the family too", () => {
+    expect(
+      creations(["0 @I1@ INDI", "1 FAMC @F9@", "1 BIRT", "2 FAMC @F9@"]),
+    ).toMatchObject([{ text: "0 @F9@ FAM\n1 CHIL @I1@\n" }]);
+  });
+
+  it("gives a missing child the family that names it", () => {
+    expect(creations(["0 @F1@ FAM", "1 CHIL @I9@"])).toMatchObject([
+      {
+        title: "Create INDI record @I9@ linked from @F1@",
+        text: "0 @I9@ INDI\n1 FAMC @F1@\n",
+      },
+    ]);
+  });
+
+  it("offers a husband and a wife for a spouse family, before a replacement", () => {
+    const text = [
+      ...G7,
+      "0 @I1@ INDI",
+      "1 FAMS @F90@",
+      "0 @F9@ FAM",
+      "0 TRLR",
+    ].join("\n");
+    const service = new GedcomLanguageService(text, 1);
+    const diagnostic = service
+      .getDiagnostics()
+      .find(({ code }) => code === "unresolved-xref")!;
+    const actions = service.getCodeActions(diagnostic.range, [diagnostic], 1);
+
+    expect(
+      actions.map((action) => ("title" in action ? action.title : "")),
+    ).toEqual([
+      "Create FAM record @F90@ linked from @I1@ (husband)",
+      "Create FAM record @F90@ linked from @I1@ (wife)",
+      "Replace with @F9@",
+      "Point at nothing (@VOID@)",
+    ]);
+    expect(
+      actions
+        .slice(0, 2)
+        .map((action) =>
+          "edit" in action ? action.edit.edits[0].newText : "",
+        ),
+    ).toEqual(["0 @F90@ FAM\n1 HUSB @I1@\n", "0 @F90@ FAM\n1 WIFE @I1@\n"]);
+  });
+
+  it("offers no creation where two people name a spouse family", () => {
+    expect(
+      creations(["0 @I1@ INDI", "1 FAMS @F9@", "0 @I2@ INDI", "1 FAMS @F9@"]),
+    ).toEqual([]);
+  });
+
+  it("keeps a record whose pointer has no pair to its opening line", () => {
+    expect(creations(["0 @I1@ INDI", "1 SOUR @S9@"])).toMatchObject([
+      { title: "Create SOUR record @S9@", text: "0 @S9@ SOUR\n" },
+    ]);
+  });
+
+  it("names the spouse first and the children after it", () => {
+    expect(
+      creations(["0 @I1@ INDI", "1 FAMC @F9@", "0 @I2@ INDI", "1 FAMS @F9@"]),
+    ).toMatchObject([
+      {
+        title: "Create FAM record @F9@ linked from @I2@ (husband), @I1@",
+        text: "0 @F9@ FAM\n1 HUSB @I2@\n1 CHIL @I1@\n",
+      },
+      {
+        title: "Create FAM record @F9@ linked from @I2@ (wife), @I1@",
+        text: "0 @F9@ FAM\n1 WIFE @I2@\n1 CHIL @I1@\n",
+      },
+    ]);
+  });
+
+  it("names a person once who is a spouse and a child of the family", () => {
+    expect(
+      creations(["0 @I1@ INDI", "1 FAMS @F9@", "1 FAMC @F9@"]).map(
+        ({ title }) => title,
+      ),
+    ).toEqual([
+      "Create FAM record @F9@ linked from @I1@ (husband)",
+      "Create FAM record @F9@ linked from @I1@ (wife)",
+    ]);
+  });
+
+  it("offers no creation where a spouse family is named by a record with no xref", () => {
+    expect(
+      creations(["0 INDI", "1 FAMS @F9@", "0 @I2@ INDI", "1 FAMS @F9@"]),
+    ).toEqual([]);
+  });
+
+  it("writes no half that the created record cannot hold", () => {
+    expect(
+      creations(["0 @I1@ INDI", "1 FAMC @X9@", "0 @F1@ FAM", "1 CHIL @X9@"]),
+    ).toMatchObject([
+      {
+        title: "Create FAM record @X9@ linked from @I1@",
+        text: "0 @X9@ FAM\n1 CHIL @I1@\n",
+      },
+    ]);
+  });
 });
