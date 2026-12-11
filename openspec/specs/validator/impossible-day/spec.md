@@ -17,8 +17,9 @@ above the length of its month, where the date is in the `GREGORIAN` or `JULIAN`
 calendar, in documents checked as GEDCOM 7 and as GEDCOM 5.5.1. February SHALL
 be judged by the leap-year rule of the date's own calendar: in `GREGORIAN` a
 year divisible by 100 and not by 400 is not leap, in `JULIAN` every fourth year
-is. Where the date has no year a day can be judged against, or its year is
-before the common era, February SHALL be given 29 days. Each date of a range or
+is. Where the date has no year a day can be judged against, its year is
+before the common era, or its epoch is an extension, which numbers its years its
+own way, February SHALL be given 29 days. Each date of a range or
 a period SHALL be judged in its own calendar. A date in any other calendar, and
 text inside a phrase, SHALL NOT be judged. The message SHALL name the day, the
 month and the number of days the month has.
@@ -34,6 +35,13 @@ month and the number of days the month has.
 - **WHEN** a document declaring `2 VERS 7.0` has `2 DATE JULIAN 29 FEB 1700`
 - **THEN** no `VAL014` is reported for it
 - **AND** `2 DATE 29 FEB 1700` carries a `VAL014` error
+
+#### Scenario: An extension epoch
+
+- **WHEN** a document declaring `2 VERS 7.0` and `_EP` in `HEAD.SCHMA` has
+  `2 DATE 29 FEB 1900 _EP`
+- **THEN** no `VAL014` is reported for it
+- **AND** `2 DATE 30 FEB 1900 _EP` carries a `VAL014` error
 
 #### Scenario: A calendar escape in GEDCOM 5.5.1
 
