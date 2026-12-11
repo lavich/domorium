@@ -14,6 +14,9 @@ the browser, Obsidian, VS Code, and JetBrains IDEs.
 npm install @domorium/language-service
 ```
 
+The package and `@domorium/validator` call no built-in past ES2023, so a host on Safari 16
+or Chromium 110 and later needs no polyfill for them.
+
 ## Usage
 
 ```typescript
@@ -104,7 +107,8 @@ and the trailer action after it, which leaves a valid file.
 
 `getFixAll` answers with one `source.fixAll` action whose edit applies every fix that
 needs no choice: the header, the trailer and a wrong level. It is computed for the whole
-document, and revalidated once, so it costs the same on four hundred problems as on one.
+document and revalidated as a whole, so it costs about the same on four hundred problems as
+on one.
 
 ```typescript
 const rough = new GedcomLanguageService("0 @I1@ INDI\n2 NAME A /B/\n");
@@ -113,7 +117,8 @@ rough.getFixAll(0);
 // "Fix all safe problems" — the header, `1` for the level, and the trailer in one edit
 ```
 
-Level fixes are dropped as a set when one of them would make the next line's level wrong.
+When a level fix makes the next line's level wrong, that line is fixed too and the result
+revalidated, for up to eight rounds; level fixes that still do not settle are dropped as a set.
 A pointer that names nothing is never part of it: replacing, creating or voiding it is a
 choice. `fixAllableAt(range)` says whether the document has a problem the action would fix inside
 that range, so a host can decide whether to offer it beside a quick fix.
@@ -473,8 +478,11 @@ to the new place. In GEDCOM 7 that refuses a path that leaves the document's
 folder, one that starts at `/`, and an empty one. In 5.5.1 it refuses a path this
 package reads as absolute or as an address — a drive, a leading `/`, anything
 before a `:` — and one the line could not carry: a pointer such as `@x@`, a line
-break or other control character, or spaces at either end. A document that does not name the file answers an empty edit,
-never a refusal. A move to where the file already is changes nothing, which lets
+break or other control character, or spaces at either end, or a `\` in a name, which 5.5.1 reads as a separator. A
+payload names the file when it reads as the same path, however it is spelled:
+`photos//a.jpg`, `photos/./a.jpg` and, in 5.5.1, `x/../photos/a.jpg` all move with
+`photos/a.jpg`. A document that does not name the file answers an empty edit, never a
+refusal. A move to where the file already is changes nothing, which lets
 a host count the payloads a refused move left behind.
 
 A host that cannot open a document can still ask whether it may name a file:

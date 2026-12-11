@@ -11,8 +11,9 @@ Rewriting the `FILE` payloads of one document that name a file which moved, and 
 `@domorium/language-service` SHALL answer a move from one path to another, both
 relative to the document and written as plain paths, with an edit replacing every
 relative `FILE` payload that names the old path by the payload naming the new one,
-spelled as the document's dialect spells it. The edit SHALL carry the document's
-version.
+spelled as the document's dialect spells it. A payload SHALL name the old path when it
+reads as the same path, empty and `.` segments dropped and, in 5.5.1, `..` taken as the
+parent, whatever its spelling. The edit SHALL carry the document's version.
 
 #### Scenario: A GEDCOM 7 photograph renamed in its folder
 
@@ -23,6 +24,11 @@ version.
 
 - **WHEN** a 5.5.1 document has the payload `media\photo.jpg` and the move is from `media/photo.jpg` to `../photos/photo.jpg`
 - **THEN** the answer is an edit replacing it with `../photos/photo.jpg`
+
+#### Scenario: Payloads spelled differently that open the same file
+
+- **WHEN** a 5.5.1 document has the payloads `photos//a.jpg`, `photos/./a.jpg` and `x/../photos/a.jpg` and the move is from `photos/a.jpg` to `pics/a.jpg`
+- **THEN** the answer is an edit replacing all three with `pics/a.jpg`
 
 #### Scenario: Nothing names the moved file
 
@@ -66,6 +72,11 @@ links, so that no move is written that reading would reject.
 #### Scenario: A GEDCOM 5.5.1 path with surrounding spaces
 
 - **WHEN** a 5.5.1 document names `media/marie.jpg` and the move is to ` marie.jpg`
+- **THEN** the answer is a refusal with the code `unwritable-file-target`
+
+#### Scenario: A GEDCOM 5.5.1 name with a backslash
+
+- **WHEN** a 5.5.1 document names `photos/a.jpg` and the move is to `photos/a\b.jpg`, which reads back as `photos/a/b.jpg`
 - **THEN** the answer is a refusal with the code `unwritable-file-target`
 
 #### Scenario: Characters GEDCOM 7 escapes are not a reason to refuse
