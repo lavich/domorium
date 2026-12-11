@@ -9,6 +9,7 @@ const SCHMA = [
   "2 TAG _FEBX https://gedcom.io/terms/v7/month-FEB",
   "2 TAG _JUL https://gedcom.io/terms/v7/cal-JULIAN",
   "2 TAG _MON https://example.com/month",
+  "2 TAG _CAL https://example.com/calendar",
 ];
 
 function errorsIn(version: string, header: string[], records: string[]) {
@@ -65,6 +66,10 @@ describe("a day its month does not have", () => {
 
   it("leaves a calendar whose months it does not judge", () => {
     expect(dateErrors("5.5.1", "@#DROMAN@ 31 FEB 1900")).toEqual([]);
+  });
+
+  it("accepts and leaves an extension calendar that reuses a standard month", () => {
+    expect(dateErrors("7.0", "_CAL 31 FEB 1900")).toEqual([]);
   });
 });
 
