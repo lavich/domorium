@@ -119,6 +119,12 @@ export function impossibleDays(
       calendar = named;
       continue;
     }
+    // An extension calendar is not ours to judge. An extension month without a
+    // day, or an epoch, ends its date, so taking either for one changes nothing.
+    if (isExtensionTag(token)) {
+      calendar = token;
+      continue;
+    }
     const month = tokens[at + 1];
     if (
       !CHECKED_CALENDARS.has(calendar) ||

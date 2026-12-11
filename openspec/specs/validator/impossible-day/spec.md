@@ -60,6 +60,14 @@ month and the number of days the month has.
   `2 DATE @#DROMAN@ 31 FEB 1900`
 - **THEN** no `VAL014` is reported for it
 
+#### Scenario: An extension calendar that reuses a standard month
+
+- **WHEN** a document declaring `2 VERS 7.0` and `_CAL` in `HEAD.SCHMA` has
+  `2 DATE _CAL 31 FEB 1900`
+- **THEN** the date is accepted, as an extension calendar may reuse a standard
+  month
+- **AND** no `VAL014` is reported for it
+
 ### Requirement: An aliased month or calendar is read as the tag it abbreviates
 
 In a document checked as GEDCOM 7, the day-length check SHALL read a month or a

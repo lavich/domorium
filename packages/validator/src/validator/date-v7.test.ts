@@ -65,6 +65,13 @@ describe("date", () => {
     expect(value("_MYCAL 1 _MYMONTH 1900")).toBe(true);
   });
 
+  it("lets an extension calendar reuse a standard month", () => {
+    expect(value("_MYCAL 1 JAN 1900")).toBe(true);
+    expect(value("_MYCAL VEND 8")).toBe(true);
+    expect(value("_MYCAL 1 THERMIDOR 1900")).toBe(false);
+    expect(value("_MYCAL 1900 BCE")).toBe(false);
+  });
+
   it("holds a month to its calendar", () => {
     expect(value("HEBREW 1 JAN 5760")).toBe(false);
     expect(value("JULIAN 1 TSH 1700")).toBe(false);
