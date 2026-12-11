@@ -14,6 +14,9 @@ the browser, Obsidian, VS Code, and JetBrains IDEs.
 npm install @domorium/language-service
 ```
 
+The package and `@domorium/validator` call no built-in past ES2023, so a host on Safari 16
+or Chromium 110 and later needs no polyfill for them.
+
 ## Usage
 
 ```typescript
@@ -475,8 +478,11 @@ to the new place. In GEDCOM 7 that refuses a path that leaves the document's
 folder, one that starts at `/`, and an empty one. In 5.5.1 it refuses a path this
 package reads as absolute or as an address — a drive, a leading `/`, anything
 before a `:` — and one the line could not carry: a pointer such as `@x@`, a line
-break or other control character, or spaces at either end. A document that does not name the file answers an empty edit,
-never a refusal. A move to where the file already is changes nothing, which lets
+break or other control character, or spaces at either end, or a `\` in a name, which 5.5.1 reads as a separator. A
+payload names the file when it reads as the same path, however it is spelled:
+`photos//a.jpg`, `photos/./a.jpg` and, in 5.5.1, `x/../photos/a.jpg` all move with
+`photos/a.jpg`. A document that does not name the file answers an empty edit, never a
+refusal. A move to where the file already is changes nothing, which lets
 a host count the payloads a refused move left behind.
 
 A host that cannot open a document can still ask whether it may name a file:
