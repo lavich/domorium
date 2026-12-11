@@ -9,6 +9,8 @@ import { endOfText, terminatorOf } from "../position/lineTerminators";
 const HEADER = ["0 HEAD", "1 GEDC", "2 VERS 7.0"];
 const TRAILER = "0 TRLR";
 
+export const HEADER_LINES = HEADER.length;
+
 export function headerEdit(text: string): TextEdit {
   const newline = terminatorOf(text);
   const start = { line: 0, character: 0 };
