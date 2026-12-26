@@ -10,6 +10,13 @@ updates:
       time: "09:00"
       timezone: Asia/Nicosia
     open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
     ignore:
       # Pinned to engines.vscode in apps/vscode/package.json, which is the
       # oldest VS Code the extension claims to run on. Ahead of that floor,
@@ -37,6 +44,13 @@ updates:
       time: "09:00"
       timezone: Asia/Nicosia
     open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
@@ -46,3 +60,10 @@ updates:
       time: "09:00"
       timezone: Asia/Nicosia
     open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
