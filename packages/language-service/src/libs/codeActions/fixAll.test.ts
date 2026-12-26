@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GedcomLanguageService } from "../../languageService";
-import type { CodeAction, Position, TextEdit } from "../../types";
+import type { CodeAction, Diagnostic, Position, TextEdit } from "../../types";
+import { getFixAll } from "./fixAll";
 
 function apply(text: string, edits: TextEdit[]): string {
   const starts = [0];
@@ -69,17 +70,49 @@ describe("fix all", () => {
     expect(diagnosticCodes(fixed(text))).toEqual([]);
   });
 
-  it("drops level fixes that uncover another wrong level", () => {
+  it("follows a level fix to the wrong level it uncovers", () => {
     const text =
       "0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n2 NAME A /B/\n3 GIVN B\n0 TRLR\n";
-    expect(fixAllOf(text)).toEqual([]);
+    expect(fixed(text)).toBe(
+      "0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME A /B/\n2 GIVN B\n0 TRLR\n",
+    );
   });
 
-  it("keeps the trailer when the level fixes are dropped", () => {
-    const text =
-      "0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n2 NAME A /B/\n3 GIVN B\n";
-    const [action] = fixAllOf(text);
-    expect(action.edit!.edits.map((edit) => edit.newText)).toEqual([
+  it("follows a chain of uncovered levels under an inserted header", () => {
+    const text = "0 @I1@ INDI\n2 NAME A /B/\n4 GIVN B\n3 SURN C\n";
+    expect(diagnosticCodes(fixed(text))).toEqual([]);
+    expect(fixed(text)).toContain("1 NAME A /B/\n2 GIVN B\n2 SURN C\n");
+  });
+
+  it("drops the level fixes but keeps the trailer when they never settle", () => {
+    const text = "0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n2 NAME A /B/\n";
+    const level = {
+      code: "invalid-level",
+      data: { expectedLevel: 1 },
+      range: {
+        start: { line: 4, character: 0 },
+        end: { line: 4, character: 1 },
+      },
+    };
+    const result = getFixAll(
+      {
+        text,
+        version: 1,
+        diagnostics: [
+          { ...level, message: "", severity: "error" },
+          {
+            code: "missing-required",
+            message: "",
+            severity: "error",
+            data: { missingTag: "TRLR" },
+            range: level.range,
+          },
+        ] as Diagnostic[],
+        revalidate: () => [level],
+      },
+      1,
+    ) as CodeAction[];
+    expect(result[0].edit!.edits.map((edit) => edit.newText)).toEqual([
       "0 TRLR\n",
     ]);
   });

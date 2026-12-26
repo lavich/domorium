@@ -1,6 +1,6 @@
 # 0007. Present editor products as GEDCOM
 
-- Status: Accepted
+- Status: Superseded by [0019](0019-present-editor-products-as-domorium.md)
 - Date: 2026-08-04
 - Supersedes: [0006](0006-domorium-product-identity.md) for editor display names
 

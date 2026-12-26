@@ -1,4 +1,4 @@
-# GEDCOM for JetBrains IDEs
+# Domorium for JetBrains IDEs
 
 GEDCOM language support by Domorium. Read and edit `.ged` and `.gedcom` files
 with confidence using structure-aware suggestions and diagnostics as you type.

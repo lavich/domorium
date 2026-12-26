@@ -1,3 +1,4 @@
+import type { FilePathProblem } from "../payload/filePath";
 import { Range } from "./position";
 
 /**
@@ -40,13 +41,36 @@ export enum GedcomErrorCode {
    * silent and held to it, as its calendars are the same ones.
    */
   ImpossibleYear = "VAL016",
+  /**
+   * A line break in a value whose datatype keeps to one line. Answered for a
+   * value about to be written; a file that already has one is not reported.
+   */
+  SpansLines = "VAL017",
+  /**
+   * A value for a structure the standard gives no payload descriptor. Answered
+   * for a value about to be written; a file that already has one is not reported.
+   */
+  ValueNotAllowed = "VAL018",
+  /**
+   * A GEDCOM 7 record an empty value would leave with neither a payload nor a
+   * substructure, which 7.0 forbids of every structure. Answered for a value
+   * about to be written only.
+   */
+  EmptyStructure = "VAL019",
+  /**
+   * A GEDCOM 7 local file path that names no file beside the document. Answered
+   * for a value about to be written; a file that already has one is not reported.
+   */
+  FileTargetUnsupported = "VAL020",
+  /** A 5.5.1 multimedia format outside the standard's list that is a known file extension. */
+  ToleratedForm = "VAL021",
   /** A pointer whose xref names no record of the required type. */
   UnresolvedXref = "unresolved-xref",
   /** A line whose level cannot follow the line above it. */
   InvalidLevel = "invalid-level",
-  /** The text could not be tokenized. */
+  /** Part of a line, before its tag or after its xref, that cannot be read. */
   Lexer = "LEXER",
-  /** The tokens could not be assembled into a tree. */
+  /** A line that carries no level. */
   Parser = "PARSER",
 }
 
@@ -58,10 +82,20 @@ export interface GedcomError {
     xref?: string;
     requiredRecordTag?: string;
     expectedLevel?: number;
-    /** The root tag a document lacks, set only for a missing `TRLR`. */
     missingTag?: string;
+    /** Absent where the missing structure belongs at the root. */
+    parentTag?: string;
     /** The document has no `HEAD` record at all, as against one without a version. */
     missingHeader?: boolean;
+    day?: number;
+    month?: string;
+    monthLength?: number;
+    year?: number;
+    calendar?: string;
+    /** Set only where the tag is a standard one written in the wrong case. */
+    meantTag?: string;
+    tag?: string;
+    pathProblem?: FilePathProblem;
   };
   range: Range;
   level: "error" | "warning" | "info";

@@ -1,5 +1,6 @@
 import {
   GedcomDocument,
+  GedcomErrorCode,
   type ASTNode,
   type GedcomDialect,
 } from "@domorium/validator";
@@ -15,6 +16,8 @@ import { lines, terminatorOf } from "../position/lineTerminators";
 import { headerAction, trailerAction } from "./headerTrailer";
 import { recordLabel } from "../symbols/recordLabel";
 import { nearestXref } from "./nearestXref";
+import { structureAt, structurePath } from "../structure/locate";
+import { holderOf, pairOf } from "../structure/reciprocal";
 
 /** The pointer 7.0 provides for a target deliberately left out. */
 const VOID_POINTER = "@VOID@";
@@ -64,7 +67,7 @@ export function getCodeActions(
     if (
       diagnostic.code === "invalid-level" &&
       diagnostic.data?.expectedLevel !== undefined &&
-      isSafeLevelFix(context.text, diagnostic)
+      isSafeLevelFix(context, shared, diagnostic)
     ) {
       return [
         {
@@ -88,14 +91,31 @@ export function getCodeActions(
 }
 
 interface SharedLookups {
+  documentLines: () => string[];
+  recordStarts: () => number[];
+  unresolvedLines: () => Set<number>;
   trailerLine: () => number;
   candidates: (recordTag: string) => string[];
   byXref: () => Map<string, ASTNode>;
 }
 
 function sharedLookups(context: CodeActionContext): SharedLookups {
+  const documentLines = once(() => lines(context.text));
+  const recordStarts = once(() =>
+    documentLines().flatMap((line, index) =>
+      /^\s*0(?:\s|$)/u.test(line) ? [index] : [],
+    ),
+  );
+  const unresolvedLines = once(
+    () =>
+      new Set(
+        context.currentDiagnostics
+          .filter(({ code }) => code === "unresolved-xref")
+          .map(({ range }) => range.start.line),
+      ),
+  );
   const trailerLine = once(() =>
-    lines(context.text).findIndex((line) => /^0\s+TRLR(?:\s|$)/u.test(line)),
+    documentLines().findIndex((line) => /^0\s+TRLR(?:\s|$)/u.test(line)),
   );
   const byXref = once(
     () =>
@@ -119,7 +139,14 @@ function sharedLookups(context: CodeActionContext): SharedLookups {
     }
     return ids;
   };
-  return { trailerLine, candidates, byXref };
+  return {
+    documentLines,
+    recordStarts,
+    unresolvedLines,
+    trailerLine,
+    candidates,
+    byXref,
+  };
 }
 
 function once<T>(compute: () => T): () => T {
@@ -149,23 +176,25 @@ function unresolvedXrefActions(
     canCreateBareRecord(context.dialect, recordTag)
   ) {
     const newline = terminatorOf(context.text);
-    actions.push({
-      title: `Create ${recordTag} record ${xref}`,
-      kind: "quickfix",
-      diagnostics: [diagnostic],
-      edit: {
-        version: context.version,
-        edits: [
-          {
-            range: {
-              start: { line: trailerLine, character: 0 },
-              end: { line: trailerLine, character: 0 },
+    for (const { title, lines } of creations(context, xref, recordTag)) {
+      actions.push({
+        title,
+        kind: "quickfix",
+        diagnostics: [diagnostic],
+        edit: {
+          version: context.version,
+          edits: [
+            {
+              range: {
+                start: { line: trailerLine, character: 0 },
+                end: { line: trailerLine, character: 0 },
+              },
+              newText: lines.join(newline) + newline,
             },
-            newText: `0 ${xref} ${recordTag}${newline}`,
-          },
-        ],
-      },
-    });
+          ],
+        },
+      });
+    }
   }
 
   const candidate = nearestXref(xref, shared.candidates(recordTag));
@@ -192,6 +221,74 @@ function unresolvedXrefActions(
   }
 
   return actions;
+}
+
+interface Half {
+  tag: string;
+  owner: string;
+}
+
+function rootOf(node: ASTNode): ASTNode {
+  let root = node;
+  while (root.parent) {
+    root = root.parent;
+  }
+  return root;
+}
+
+/**
+ * A `FAMS` does not say which spouse its person is: one gives a husband and a
+ * wife action, and two give none, since both roles would be guessed.
+ */
+function creations(
+  context: CodeActionContext,
+  xref: string,
+  recordTag: string,
+): { title: string; lines: string[] }[] {
+  const halves: Half[] = [];
+  const spouses: string[] = [];
+  for (const usage of context.index.get(xref)?.usages ?? []) {
+    const node = structureAt(context.nodes, usage.range.start.line);
+    const owner = node && rootOf(node).tokens.POINTER?.value;
+    const pair =
+      node && pairOf(structurePath(node).slice(0, -1), usage.fieldTag);
+    if (!node || !pair || holderOf(pair[0]) !== recordTag) {
+      continue;
+    }
+    if (!owner) {
+      return [];
+    }
+    if (pair.length > 1) {
+      if (!spouses.includes(owner)) {
+        spouses.push(owner);
+      }
+    } else if (
+      !halves.some((half) => half.tag === pair[0] && half.owner === owner)
+    ) {
+      halves.push({ tag: pair[0], owner });
+    }
+  }
+  if (spouses.length > 1) {
+    return [];
+  }
+  const head = `0 ${xref} ${recordTag}`;
+  const line = (half: Half) => `1 ${half.tag} ${half.owner}`;
+  const title = (owners: string[]) =>
+    `Create ${recordTag} record ${xref}` +
+    (owners.length ? ` linked from ${owners.join(", ")}` : "");
+  const children = [...new Set(halves.map((half) => half.owner))];
+  const [spouse] = spouses;
+  const others = children.filter((owner) => owner !== spouse);
+  if (!spouse) {
+    return [{ title: title(children), lines: [head, ...halves.map(line)] }];
+  }
+  return (["HUSB", "WIFE"] as const).map((role) => ({
+    title: title([
+      `${spouse} (${role === "HUSB" ? "husband" : "wife"})`,
+      ...others,
+    ]),
+    lines: [head, line({ tag: role, owner: spouse }), ...halves.map(line)],
+  }));
 }
 
 function labelOf(
@@ -245,25 +342,58 @@ export function overlaps(left: Range, right: Range): boolean {
   );
 }
 
-function isSafeLevelFix(text: string, diagnostic: Diagnostic): boolean {
+function isSafeLevelFix(
+  context: CodeActionContext,
+  shared: SharedLookups,
+  diagnostic: Diagnostic,
+): boolean {
   const expectedLevel = diagnostic.data?.expectedLevel;
-  if (expectedLevel === undefined) {
+  const documentLines = shared.documentLines();
+  const lineIndex = diagnostic.range.start.line;
+  const line = documentLines[lineIndex];
+  if (
+    expectedLevel === undefined ||
+    line === undefined ||
+    shared.unresolvedLines().has(lineIndex)
+  ) {
     return false;
   }
-  const documentLines = lines(text);
-  const line = documentLines[diagnostic.range.start.line];
-  if (line === undefined) {
-    return false;
-  }
-  documentLines[diagnostic.range.start.line] =
+  const starts = shared.recordStarts();
+  const first = starts[lowerBound(starts, lineIndex) - 1] ?? 0;
+  const next =
+    starts[lowerBound(starts, lineIndex + 1)] ?? documentLines.length;
+
+  const record = documentLines.slice(first, next);
+  record[lineIndex - first] =
     line.slice(0, diagnostic.range.start.character) +
     String(expectedLevel) +
     line.slice(diagnostic.range.end.character);
 
   return !new GedcomDocument()
-    .createDocument(documentLines.join(terminatorOf(text)))
+    .createDocument(record.join(terminatorOf(context.text)), {
+      fragment: true,
+      dialect: context.dialect,
+    })
     .getErrors()
-    .some((error) => error.range.start.line === diagnostic.range.start.line);
+    .some(
+      (error) =>
+        error.code !== GedcomErrorCode.UndeterminedVersion &&
+        error.range.start.line === lineIndex - first,
+    );
+}
+
+function lowerBound(sorted: number[], value: number): number {
+  let low = 0;
+  let high = sorted.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (sorted[middle] < value) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
 }
 
 function comparePosition(

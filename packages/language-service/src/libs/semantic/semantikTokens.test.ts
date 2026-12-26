@@ -66,6 +66,18 @@ describe("semanticTokens", () => {
     );
   });
 
+  it("leaves the text after an xref without a token", () => {
+    const source = "0 @F1@ FAM\n1 HUSB @I1@ trailing\n";
+    const gedcom = new GedcomDocument();
+    gedcom.createDocument(source);
+
+    expect(
+      semanticTokens(gedcom.getNodes()).map((token) =>
+        source.slice(token.startOffset, token.endOffset),
+      ),
+    ).toEqual(["0", "@F1@", "FAM", "1", "HUSB", "@I1@"]);
+  });
+
   it("reports positions and lengths on a document with CRLF line endings", () => {
     const document = new GedcomDocument();
     document.createDocument(["0 @I1@ INDI", "1 SEX M", "0 TRLR"].join("\r\n"));

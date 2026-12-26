@@ -1,3 +1,5 @@
+import type { FilePathProblem, PayloadKind } from "@domorium/validator";
+
 export interface Position {
   line: number;
   character: number;
@@ -58,6 +60,22 @@ export interface WorkspaceEdit {
 }
 
 export type EditRefusalCode =
+  | "unknown-field"
+  | "cardinality-exceeded"
+  | "value-not-in-enum"
+  | "payload-datatype"
+  | "value-spans-lines"
+  | "value-not-allowed"
+  | "file-target-unsupported"
+  | "value-required"
+  | "unresolved-pointer"
+  | "required-field-missing"
+  | "rule-violation"
+  | "record-edit-unsupported"
+  | "reciprocal-pointer-unsupported"
+  | "not-a-structure"
+  | "no-dialect"
+  | "unknown-path"
   | "not-xref"
   | "unresolved-declaration"
   | "duplicate-declaration"
@@ -66,12 +84,17 @@ export type EditRefusalCode =
   | "stale-document"
   | "ambiguous-fix"
   | "unsupported-fix"
-  | "unwritable-file-target";
+  | "unwritable-file-target"
+  | "not-a-sibling"
+  | "reading-changed"
+  | "wrong-record-type";
 
 export interface EditRefusal {
   ok: false;
   code: EditRefusalCode;
   message: string;
+  diagnosticCode?: string;
+  data?: DiagnosticData;
 }
 
 export interface PrepareRenameResult {
@@ -124,17 +147,31 @@ export interface MediaReference extends DocumentLink {
 
 export type DiagnosticSeverity = "error" | "warning" | "info";
 
+/** The facts a message names, for a host that writes its own message. */
+export interface DiagnosticData {
+  xref?: string;
+  requiredRecordTag?: string;
+  expectedLevel?: number;
+  missingTag?: string;
+  /** Absent where the missing structure belongs at the root. */
+  parentTag?: string;
+  missingHeader?: boolean;
+  day?: number;
+  month?: string;
+  monthLength?: number;
+  year?: number;
+  calendar?: string;
+  /** Set only where the tag is a standard one written in the wrong case. */
+  meantTag?: string;
+  tag?: string;
+  pathProblem?: FilePathProblem;
+}
+
 export interface Diagnostic {
   code: string;
   message: string;
   hint?: string;
-  data?: {
-    xref?: string;
-    requiredRecordTag?: string;
-    expectedLevel?: number;
-    missingTag?: string;
-    missingHeader?: boolean;
-  };
+  data?: DiagnosticData;
   range: Range;
   severity: DiagnosticSeverity;
 }
@@ -223,4 +260,121 @@ export interface DocumentSymbol {
   range: Range;
   selectionRange: Range;
   children: DocumentSymbol[];
+}
+
+export interface StructureOccurrence {
+  range: Range;
+  subtreeRange: Range;
+  value: string;
+}
+
+export interface PointerCandidate {
+  xref: string;
+  label?: string;
+}
+
+export interface StructureFieldDescription {
+  id: string;
+  schemaId: string;
+  tag: string;
+  required: boolean;
+  min: number;
+  max: number | null;
+  payload: PayloadKind;
+  payloadRequired: boolean;
+  lineBreaks: boolean;
+  prose: boolean;
+  reciprocal: boolean;
+  candidates?: PointerCandidate[];
+  occurrences: StructureOccurrence[];
+}
+
+export interface StructureDescription {
+  id: string;
+  tag: string;
+  schemaId: string;
+  version: DocumentVersion;
+  range?: Range;
+  subtreeRange?: Range;
+  value?: string;
+  payload: PayloadKind;
+  payloadRequired: boolean;
+  lineBreaks: boolean;
+  prose: boolean;
+  extension: boolean;
+  fields: StructureFieldDescription[];
+  undefinedOccurrences: (StructureOccurrence & { tag: string })[];
+}
+
+export type { FilePathProblem, PayloadKind };
+
+export interface StructureValueInput {
+  value?: string;
+  pointer?: string;
+}
+
+export interface StructureInput extends StructureValueInput {
+  children?: StructureChildInput[];
+}
+
+export interface StructureChildInput extends StructureInput {
+  tag: string;
+}
+
+export interface StructureEditResult {
+  ok: true;
+  edit: WorkspaceEdit;
+  warnings: Diagnostic[];
+}
+
+export interface RecordCreateResult extends StructureEditResult {
+  xref: string;
+}
+
+export interface RemovedPointer {
+  /** The record that held the line: its identifier, or its tag where it has none. */
+  record: string;
+  tag: string;
+  /** The line and the lines beneath it, as they were read. */
+  range: Range;
+}
+
+export interface RecordDeleteResult extends StructureEditResult {
+  removed: RemovedPointer[];
+}
+
+export type FamilyRole = "CHIL" | "HUSB" | "WIFE";
+
+export interface FamilyLink {
+  individual: string;
+  family: string;
+  role: FamilyRole;
+}
+
+export type MoveTarget = { before: Position } | { end: true };
+
+export interface MoveSlot {
+  target: MoveTarget;
+  changesOrder: boolean;
+}
+
+export interface MoveDescription {
+  ok: true;
+  version: DocumentVersion;
+  range: Range;
+  subtreeRange: Range;
+  slots: MoveSlot[];
+}
+
+export interface ValueProblem {
+  code: EditRefusalCode;
+  diagnosticCode: string;
+  message: string;
+  data?: DiagnosticData;
+  severity: DiagnosticSeverity;
+}
+
+export interface ValueCheckResult {
+  ok: true;
+  problems: ValueProblem[];
 }

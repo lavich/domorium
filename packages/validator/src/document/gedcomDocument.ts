@@ -1,7 +1,6 @@
 import { GedcomError, GedcomErrorCode } from "../types/errors";
 import { ASTNode } from "../parser";
-import { buildAst } from "../parser/ast";
-import { ConfigurableLexer, TokenNames } from "../parser/lexer";
+import { buildAst, type Unreadable } from "../parser/ast";
 import { GedcomValidator } from "../validator";
 import { GedcomScheme, GedcomTag, GedcomType } from "../schemes/schema-types";
 import { RuleNode } from "../validator/rule-node";
@@ -27,6 +26,9 @@ import type { GedcomDateValue } from "../types/date";
 import { readDateValueV7 } from "../validator/date-v7";
 import { readDateValue551 } from "../validator/date-551";
 import { impossibleDays, impossibleYears } from "../validator/calendarDays";
+import { structureShape, typeAtPath } from "../validator/structureShape";
+import { checkPayload } from "../validator/checkPayload";
+import type { PayloadProblem, StructureShape } from "../types/structure";
 
 export interface CreateDocumentOptions {
   /** Text that is part of a document rather than one of its own. */
@@ -35,12 +37,35 @@ export interface CreateDocumentOptions {
   dialect?: GedcomDialect;
 }
 
-/** The scanner's own words name an offset and a count of skipped characters. */
-function unreadableLine(skipped: string): string {
-  if (skipped.startsWith("@")) {
-    return "An xref holds letters, digits and underscore between two @ marks, so this line cannot be read";
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Z}]/gu;
+const QUOTED_LENGTH = 40;
+
+/** The first word of an unreadable span, with what cannot be seen spelled out. */
+function quoted(span: string): string {
+  const word = [.../^[^ \t]*/.exec(span)![0]];
+  const shown =
+    word.length > QUOTED_LENGTH
+      ? `${word.slice(0, QUOTED_LENGTH).join("")}…`
+      : word.join("");
+  const visible = shown
+    .replace(/["\\]/g, "\\$&")
+    .replace(
+      INVISIBLE,
+      (character) =>
+        `[U+${character.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}]`,
+    );
+  return `"${visible}"`;
+}
+
+function unreadableLine({ reason, text }: Unreadable): string {
+  switch (reason) {
+    case "pointer":
+      return "An xref holds letters, digits and underscore between two @ marks, so this line cannot be read";
+    case "tag":
+      return `This line cannot be read from ${quoted(text)} onward`;
+    case "after-xref":
+      return `Nothing may follow an xref, so the line is not read from ${quoted(text)} onward`;
   }
-  return `This line cannot be read from ${JSON.stringify(skipped)} onward`;
 }
 
 /** Reported only because a fragment ends where it does. */
@@ -73,55 +98,16 @@ export class GedcomDocument {
   private extensions: ExtensionContext = emptyExtensions();
 
   private parseGedcom(input: string) {
-    const gedcomLexer = new ConfigurableLexer({ zeroBased: true });
-    const lexingResult = gedcomLexer.tokenize(input);
+    const result = buildAst(input);
     this.errors = [];
-
-    // A stumble before the line's tag leaves its structure unknown, so what the
-    // lexer reads on from there is a fragment rather than the file's own tag. A
-    // stumble after the tag is only a junk tail: the line is read, and its xref
-    // is what rename works from. See #234.
-    const tagColumns = new Map<number, number>();
-    lexingResult.tokens.forEach((token) => {
-      if (token.tokenType.name !== TokenNames.TAG) {
-        return;
-      }
-      const line = token.startLine ?? 0;
-      const column = token.startColumn ?? 0;
-      tagColumns.set(line, Math.min(tagColumns.get(line) ?? column, column));
-    });
-
-    const unreadable = new Set<number>();
-    const reported = new Set<number>();
-    lexingResult.errors.forEach((error) => {
-      const line = error.line ?? 0;
-      const column = error.column ?? 0;
-      if (column < (tagColumns.get(line) ?? Infinity)) {
-        unreadable.add(line);
-      }
-      if (reported.has(line)) {
-        return;
-      }
-      reported.add(line);
+    result.unreadable.forEach((stumble) => {
       this.errors.push({
         code: GedcomErrorCode.Lexer,
-        message: unreadableLine(
-          input.slice(error.offset, error.offset + error.length),
-        ),
-        range: {
-          start: { line, character: column },
-          end: { line, character: column + error.length },
-        },
+        message: unreadableLine(stumble),
+        range: stumble.range,
         level: "warning",
       });
     });
-
-    const tokens = unreadable.size
-      ? lexingResult.tokens.filter(
-          (token) => !unreadable.has(token.startLine ?? -1),
-        )
-      : lexingResult.tokens;
-    const result = buildAst(tokens, input);
     result.malformed.forEach((node) => {
       this.errors.push({
         code: GedcomErrorCode.Parser,
@@ -281,6 +267,74 @@ export class GedcomDocument {
     return this.scheme.label[type]?.["en-US"];
   }
 
+  getStructureShape(node: ASTNode, tag?: string): StructureShape | undefined {
+    if (!this.scheme || !this.validatedAs) {
+      return undefined;
+    }
+    const ruleNode = new RuleNode(this.scheme, this.pointers, this.extensions);
+    let type: GedcomType | undefined = ruleNode.getNodeType(node);
+    if (!type) {
+      return undefined;
+    }
+    if (tag !== undefined) {
+      type = this.scheme.substructure[type]?.[GedcomTag(tag)]?.type;
+    }
+    return type ? structureShape(this.scheme, ruleNode, type) : undefined;
+  }
+
+  getStructureShapeAtPath(path: readonly string[]): StructureShape | undefined {
+    if (!this.scheme || !this.validatedAs) {
+      return undefined;
+    }
+    const type = typeAtPath(this.scheme, path);
+    return type
+      ? structureShape(
+          this.scheme,
+          new RuleNode(this.scheme, this.pointers, this.extensions),
+          type,
+        )
+      : undefined;
+  }
+
+  /** `replacing` is the occurrence a set overwrites; it does not count against the maximum. */
+  checkPayload(
+    parent: ASTNode | readonly string[],
+    tag: string,
+    value: string,
+    replacing?: ASTNode,
+  ): PayloadProblem[] | undefined {
+    if (!this.scheme || !this.validatedAs) {
+      return undefined;
+    }
+    const isNode = !Array.isArray(parent);
+    const path = parent as readonly string[];
+    const type = isNode
+      ? new RuleNode(this.scheme, this.pointers, this.extensions).getNodeType(
+          parent as ASTNode,
+        ) || undefined
+      : path.length === 0
+        ? GedcomType("")
+        : typeAtPath(this.scheme, path);
+    if (type === undefined) {
+      return undefined;
+    }
+    const occurrences = isNode
+      ? (parent as ASTNode).children.filter(
+          (child) => child.tokens.TAG?.value === tag && child !== replacing,
+        ).length
+      : 0;
+    return checkPayload(
+      this.scheme,
+      this.pointers,
+      this.extensions,
+      type,
+      tag,
+      value,
+      occurrences,
+      replacing,
+    );
+  }
+
   getPointerTargetTag(node: ASTNode): string | undefined {
     if (!this.scheme) {
       return undefined;
@@ -314,6 +368,11 @@ export class GedcomDocument {
 
   getVersionResolution(): VersionResolution | undefined {
     return this.resolution;
+  }
+
+  /** The dialect the text was checked against, a fragment's own included. */
+  getValidatedDialect(): GedcomDialect | undefined {
+    return this.validatedAs;
   }
 
   getDialect(): GedcomDialect | undefined {

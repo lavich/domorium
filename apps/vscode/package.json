@@ -1,10 +1,10 @@
 {
   "name": "gedcom",
   "license": "MIT",
-  "displayName": "GEDCOM",
+  "displayName": "Domorium",
   "description": "GEDCOM language support by Domorium. Edit files with autocomplete, validation, navigation, and semantic highlighting",
   "publisher": "domorium",
-  "version": "1.8.1",
+  "version": "1.10.0",
   "author": "Andrei Lobanov",
   "repository": "https://github.com/lavich/domorium.git",
   "icon": "images/extensionIcon.png",
@@ -113,15 +113,15 @@
   },
   "dependencies": {
     "@domorium/language-server": "*",
-    "vscode-languageclient": "^11.0.0",
-    "vscode-languageserver": "^11.0.0",
+    "vscode-languageclient": "^12.0.0",
+    "vscode-languageserver": "^11.0.2",
     "vscode-languageserver-textdocument": "^1.0.15"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/vscode": "1.100.0",
     "@vscode/test-web": "^0.0.81",
     "vscode-oniguruma": "^2.0.1",
-    "vscode-textmate": "^9.3.2"
+    "vscode-textmate": "^9.4.1"
   }
 }

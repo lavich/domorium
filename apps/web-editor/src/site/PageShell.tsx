@@ -68,6 +68,20 @@ export function PageShell({ current, children }: PageShellProps) {
               Theme
             </button>
           </div>
+          <nav
+            aria-labelledby="footer-extensions"
+            className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm"
+          >
+            <span id="footer-extensions" className="text-muted-foreground">
+              GEDCOM extensions
+            </span>
+            <a
+              href={PATHS.layout}
+              className="py-1 text-muted-foreground hover:text-foreground"
+            >
+              Graph layout record
+            </a>
+          </nav>
           <p className="max-w-[76ch] text-xs leading-relaxed text-muted-foreground">
             MIT licensed, and open source. Domorium is an independent project
             and is not affiliated with or endorsed by FamilySearch or

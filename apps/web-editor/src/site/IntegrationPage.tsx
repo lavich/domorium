@@ -85,6 +85,26 @@ export function IntegrationPage({ integration }: { integration: Integration }) {
                 </li>
               ))}
             </ul>
+            {integration.formats ? (
+              <div className="mt-8 border-t pt-6">
+                <h3 className="text-sm font-semibold tracking-tight">
+                  What it writes into a GEDCOM file of its own
+                </h3>
+                <ul className="mt-3 grid gap-2">
+                  {integration.formats.map((format) => (
+                    <li key={format.href}>
+                      <a
+                        href={format.href}
+                        className="flex items-center gap-1.5 text-sm text-primary hover:underline"
+                      >
+                        {format.label}
+                        <ArrowRightIcon className="size-3.5" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
 
           <div className="rounded-2xl border bg-card p-5 sm:p-6">

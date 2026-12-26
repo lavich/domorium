@@ -85,11 +85,14 @@ describe("what a calendar permits", () => {
     expect(gregorian.epochs?.has("BCE")).toBe(true);
   });
 
-  it("says nothing about a calendar the scheme does not describe", () => {
-    expect(vocabularyOf(g7validation, GedcomTag("ROMAN"))).toEqual({
-      months: null,
-      epochs: null,
-    });
+  it("lets a calendar the scheme does not describe reuse every standard month", () => {
+    const { months, epochs } = vocabularyOf(g7validation, GedcomTag("_CAL"));
+
+    expect(months?.has("JAN")).toBe(true);
+    expect(months?.has("VEND")).toBe(true);
+    expect(months?.has("TSH")).toBe(true);
+    expect(epochs).toBeNull();
+    expect(permits(months, "THERMIDOR")).toBe(false);
   });
 
   it("distinguishes a calendar with no month from one with no entry", () => {

@@ -1,14 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { getGedcomVersion } from "./getGedcomVersion";
-import { ConfigurableLexer } from "../parser/lexer";
 import { buildAst } from "../parser/ast";
 import { GedcomDocument } from "../document/gedcomDocument";
 
 const astBuilder = (text: string) => {
-  const lexingResult = new ConfigurableLexer({ zeroBased: true }).tokenize(
-    text,
-  );
-  return buildAst(lexingResult.tokens, text);
+  return buildAst(text);
 };
 
 const documentWith = (versLine: string) => `0 HEAD

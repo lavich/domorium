@@ -218,6 +218,35 @@ describe("moving a file, or saying why it cannot be written", () => {
     ).toBe(gedcom("5.5.1", ["../photos/photo.jpg"]));
   });
 
+  it.each(["photos//a.jpg", "photos/./a.jpg", "x/../photos/a.jpg"])(
+    "moves the 5.5.1 payload %j, which opens the same file",
+    (payload) => {
+      expect(
+        applied(gedcom("5.5.1", [payload]), "photos/a.jpg", "pics/a.jpg"),
+      ).toBe(gedcom("5.5.1", ["pics/a.jpg"]));
+    },
+  );
+
+  it("moves a GEDCOM 7 payload with an empty or a current segment", () => {
+    expect(
+      applied(
+        gedcom("7.0", ["photos//a.jpg", "photos/./a.jpg"]),
+        "photos/a.jpg",
+        "pics/a.jpg",
+      ),
+    ).toBe(gedcom("7.0", ["pics/a.jpg", "pics/a.jpg"]));
+  });
+
+  it("refuses a 5.5.1 name with a backslash, which would read back as a folder", () => {
+    expect(
+      move(
+        gedcom("5.5.1", ["photos/a.jpg"]),
+        "photos/a.jpg",
+        "photos/a\\b.jpg",
+      ),
+    ).toMatchObject({ ok: false, code: "unwritable-file-target" });
+  });
+
   it("answers an empty edit, not a refusal, when nothing names the file", () => {
     const result = move(
       gedcom("7.0", ["media/marie.jpg"]),
@@ -298,5 +327,15 @@ describe("moving a file, or saying why it cannot be written", () => {
         .retargetFileLinks("media/marie.jpg", "../photos/marie.jpg")
         .edits.map((e) => e.newText),
     ).toEqual(["../photos/marie.jpg"]);
+  });
+
+  it("leaves the deprecated answer matching payloads by their spelling", () => {
+    const service = new GedcomLanguageService(
+      gedcom("5.5.1", ["photos//a.jpg"]),
+    );
+
+    expect(
+      service.retargetFileLinks("photos/a.jpg", "pics/a.jpg").edits,
+    ).toEqual([]);
   });
 });

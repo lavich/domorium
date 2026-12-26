@@ -2,6 +2,72 @@
 
 All notable changes to `@domorium/validator` are documented here.
 
+## 2.4.0
+
+- **No runtime dependencies.** A line is read by a scanner of its own, which
+  builds the syntax tree in one pass, so `chevrotain` is gone; a well-formed
+  line reads exactly as before. `ts-brand` is gone too: the branded tag and
+  schema type are declared in the package.
+- **A malformed line reads as what it says.** An xref with text after it keeps
+  its xref, and the text is held in a new token, `TokenNames.UNREADABLE`, and
+  reported as `LEXER`, where it used to be read as a second tag that replaced
+  the first. A line still ends at its last token, so an edit of that line
+  covers the text too. A second number where the tag belongs (`1 2 NAME`) is
+  `LEXER`, where the last number used to be taken for the level. A line or
+  paragraph separator (U+2028, U+2029) is part of a value rather than an
+  unreadable character.
+- **`LEXER` covers the rest of the line it cannot read**, not only the first
+  character that stops it, and says when that is a malformed xref or text after
+  an xref. Its message quotes the first word there, cut after 40 characters,
+  with an invisible character named by its code point. A second xref after a
+  record's xref is no longer reported as a malformed xref.
+- **An unreadable line in a file ended with LF-CR is reported on its own
+  line**, where each LF-CR used to count as two.
+
+## 2.3.0
+
+- **What a structure may hold is answered without a document edit.**
+  `getStructureShape(node, tag?)` and `getStructureShapeAtPath(path)` give the
+  fields the dialect allows at a node or a schema path, with their cardinality
+  and payload kind; `checkPayload` judges one value without parsing the
+  document; `escapePayload` and `unescapePayload` write and read back a text
+  payload by dialect; `resolveValue` joins a value with its `CONT` and `CONC`
+  lines; `getValidatedDialect()` names the dialect the document was checked
+  against (#521).
+- **A diagnostic carries the facts its message names in `data`.** `VAL014`
+  `{ day, month, monthLength }`, `VAL016` `{ year, calendar }`, `VAL002`
+  `{ missingTag, parentTag }`, `VAL001` `{ meantTag }` for a tag in the wrong
+  case, `VAL008` `{ tag }`, and `VAL012` `{ missingHeader }` when there is no
+  `HEAD` record, so a host can word the message in its reader's language. No
+  code, message or range changed (#502, #525).
+- **A missing `TRLR` is reported on the last line**, where it is missing, not
+  on the first (#502).
+- **A value is checked before it is written.** `checkPayload` refuses a line
+  break where the value may not span lines (`VAL017`), a value on a structure
+  that takes none (`VAL018`), an emptied GEDCOM 7 record that holds nothing
+  else (`VAL019`), and a GEDCOM 7 `FILE` path naming no file beside the
+  document (`VAL020`). These are answered for a value about to be written; a
+  file that already holds one gets no new diagnostic (#524, #527, #531).
+- **A 5.5.1 `FORM` that is a known file extension is a warning.** `png`, `pdf`,
+  `mp4` and the like were the error `VAL005`, as any value outside
+  `[bmp gif jpg ole pcx tif wav]`; they are now the warning `VAL021`, and a
+  misspelling stays `VAL005`. `filePathProblem` and `KNOWN_FILE_EXTENSIONS` are
+  exported (#531).
+- **A 5.5.1 `EVEN` is described as taking an optional description.** The
+  scheme gave the individual and the family `EVEN` no payload, so
+  `getStructureShape` answered the kind `none` for a line on which
+  `checkPayload` accepted `1 EVEN Appointed Zoning Committee Chairperson`.
+  Both now carry the payload type `type-EVENT_DESCRIPTOR`, read as text that
+  may be left out (#528).
+- **GEDCOM 7 labels follow the specification.** The schema generator kept
+  whatever labels the schema already had, so the specification's later renames
+  never reached it. It now reads them from the specification's tag files: the
+  deprecated `ADR1`, `ADR2`, `ADR3` and `HEAD.SOUR.DATA` are labelled
+  `(deprecated) …`, the four Latter-day Saint ordinances are spelled as the
+  specification spells them, and the payload types gain labels. Labels the
+  specification does not give, such as `AFN` and the registered `EXID` types,
+  are kept.
+
 ## 2.2.1
 
 - **A month or a calendar written as a `SCHMA` alias is read as the one it

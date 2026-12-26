@@ -1,14 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { resolveGedcomVersion } from "./versionRegistry";
-import { ConfigurableLexer } from "../parser/lexer";
 import { buildAst } from "../parser/ast";
 
 const astFor = (versLine: string) => {
   const text = `0 HEAD\n1 GEDC\n${versLine}\n0 TRLR\n`;
-  return buildAst(
-    new ConfigurableLexer({ zeroBased: true }).tokenize(text).tokens,
-    text,
-  );
+  return buildAst(text);
 };
 
 describe("resolveGedcomVersion", () => {
@@ -45,10 +41,7 @@ describe("resolveGedcomVersion", () => {
 
   test("no GEDC at all is undetermined", () => {
     const text = "0 HEAD\n0 @I1@ INDI\n0 TRLR\n";
-    const { nodes } = buildAst(
-      new ConfigurableLexer({ zeroBased: true }).tokenize(text).tokens,
-      text,
-    );
+    const { nodes } = buildAst(text);
 
     expect(resolveGedcomVersion(nodes)).toMatchObject({
       kind: "undetermined",

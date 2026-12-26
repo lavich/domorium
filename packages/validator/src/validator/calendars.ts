@@ -24,12 +24,13 @@ const TOKEN = new RegExp(`${ESCAPE_SRC}|\\S+`, "gu");
 export const DEFAULT_CALENDAR = GedcomTag("GREGORIAN");
 
 export interface Vocabulary {
-  /** Permitted months, or null where the schema describes no such calendar. */
+  /**
+   * Permitted standard months, or null where the schema describes no such
+   * calendar. Extension months are permitted on top, see `permits`.
+   */
   months: Set<string> | null;
   epochs: Set<string> | null;
 }
-
-const UNDESCRIBED: Vocabulary = { months: null, epochs: null };
 
 // What a calendar permits is fixed by the schema, so the sets are built once per
 // calendar rather than once per date.
@@ -51,20 +52,28 @@ export function vocabularyOf(
   }
 
   const known = scheme.calendar[calendar];
-  if (!known) {
-    return UNDESCRIBED;
-  }
-  const vocabulary: Vocabulary = {
-    months: new Set(Object.keys(known.months)),
-    epochs: new Set(known.epochs),
-  };
+  // The specification once held an extension calendar to extension months; it
+  // now lets one reuse any standard month.
+  const vocabulary: Vocabulary = known
+    ? {
+        months: new Set(Object.keys(known.months)),
+        epochs: new Set(known.epochs),
+      }
+    : {
+        months: new Set(
+          Object.values(scheme.calendar).flatMap(({ months }) =>
+            Object.keys(months),
+          ),
+        ),
+        epochs: null,
+      };
   byCalendar.set(calendar, vocabulary);
   return vocabulary;
 }
 
 /**
  * An extension tag that is not an alias is accepted in any of the three slots a
- * calendar constrains: an extension calendar defines its own months and epochs,
+ * calendar constrains: a calendar may be extended with months and epochs,
  * and rejecting an undeclared one here would report files this validator cannot
  * prove wrong. An alias resolves to the standard tag it abbreviates and is held
  * to the calendar's own vocabulary like any other standard tag.

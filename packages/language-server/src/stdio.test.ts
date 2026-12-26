@@ -642,7 +642,7 @@ describe("stdio entry point", () => {
       ).resolves.toMatchObject({
         result: [
           expect.objectContaining({
-            title: "Create INDI record @I9@",
+            title: "Create INDI record @I9@ linked from @F1@",
             kind: "quickfix",
           }),
           expect.objectContaining({

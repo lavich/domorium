@@ -62,6 +62,7 @@ const tokenModifiersMap: Record<TokenNames, (typeof tokenModifiers)[number][]> =
     XREF: [],
     TAG: [],
     VALUE: [],
+    UNREADABLE: [],
   };
 
 export function tokenTypeIndex(kind: TokenNames): number {

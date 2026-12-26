@@ -1,16 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { GedcomValidator, schemeFor } from "./validate";
-import { ConfigurableLexer } from "../parser/lexer";
 import { buildAst } from "../parser/ast";
 import { collectExtensions } from "./extensions";
 import { getGedcomVersion } from "./getGedcomVersion";
 import { GedcomErrorCode } from "../types/errors";
 
 const astBuilder = (text: string) => {
-  const lexingResult = new ConfigurableLexer({ zeroBased: true }).tokenize(
-    text,
-  );
-  return buildAst(lexingResult.tokens, text);
+  return buildAst(text);
 };
 
 describe("validator", () => {

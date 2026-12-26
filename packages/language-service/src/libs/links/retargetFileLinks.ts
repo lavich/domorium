@@ -8,9 +8,13 @@ import type {
   WorkspaceEditResult,
 } from "../../types";
 import { documentLinks } from "./documentLinks";
+import { fileTargetKey, plainPathKey } from "./fileTargetPath";
 
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARACTER = /[\u0000-\u0008\u000A-\u001F\u007F]/u;
+// In a `u` pattern a surrogate class matches only an unpaired one. Stands in
+// for String.isWellFormed, which iOS before 16.4 lacks.
+const LONE_SURROGATE = /[\uD800-\uDFFF]/u;
 
 export interface RetargetFileLinksOptions {
   links: DocumentLink[];
@@ -59,7 +63,7 @@ export function retargetFileLinks(
   options: RetargetFileLinksOptions,
 ): WorkspaceEdit {
   const newText = encodeFileTarget(options.to, options.dialect);
-  const edits = linksNaming(options).map((link) => ({
+  const edits = linksSpelling(options).map((link) => ({
     range: link.range,
     newText,
   }));
@@ -75,7 +79,8 @@ export function moveFileLinks(
 ): WorkspaceEditResult | EditRefusal {
   const { dialect, version } = options;
   const links = linksNaming(options);
-  if (normalize(options.to, dialect) === normalize(options.from, dialect)) {
+  const from = plainPathKey(options.from);
+  if (from !== null && plainPathKey(options.to) === from) {
     // Re-encoding would rewrite %2E%2E/x.jpg as ../x.jpg, which GEDCOM 7
     // cannot carry, and targetText is trimmed where the range is not.
     const lines = options.text.split(/\r\n|\r|\n/u);
@@ -104,8 +109,40 @@ export function moveFileLinks(
 }
 
 function linksNaming(options: RetargetFileLinksOptions): DocumentLink[] {
-  // Literal: decoding it too would match a file named with a space against one
+  // Plain: decoding it too would match a file named with a space against one
   // named with %20.
+  const from = plainPathKey(options.from);
+  return from === null
+    ? []
+    : options.links.filter(
+        (link) =>
+          link.kind === "file-relative" &&
+          fileTargetKey(link.targetText, options.dialect) === from,
+      );
+}
+
+// The reader decides, so that a rule restated here cannot drift from it.
+function writableTarget(
+  path: string,
+  dialect: GedcomDialect | undefined,
+): string | undefined {
+  // Lexed as-is in 5.5.1, these would be saved as other characters or none.
+  if (LONE_SURROGATE.test(path) || CONTROL_CHARACTER.test(path)) {
+    return undefined;
+  }
+  const payload = encodeFileTarget(path, dialect);
+  const document = new GedcomDocument();
+  document.createDocument(`0 @O1@ OBJE\n1 FILE ${payload}\n`);
+  const [link] = documentLinks(document.getNodes(), dialect);
+  const key = plainPathKey(path);
+  const readsBack =
+    key !== null &&
+    link?.kind === "file-relative" &&
+    fileTargetKey(link.targetText, dialect) === key;
+  return readsBack ? payload : undefined;
+}
+
+function linksSpelling(options: RetargetFileLinksOptions): DocumentLink[] {
   const from = normalize(options.from, options.dialect);
   return options.links.filter(
     (link) =>
@@ -115,26 +152,6 @@ function linksNaming(options: RetargetFileLinksOptions): DocumentLink[] {
         options.dialect,
       ) === from,
   );
-}
-
-// The reader decides, so that a rule restated here cannot drift from it.
-function writableTarget(
-  path: string,
-  dialect: GedcomDialect | undefined,
-): string | undefined {
-  // Lexed as-is in 5.5.1, these would be saved as other characters or none.
-  if (!path.isWellFormed() || CONTROL_CHARACTER.test(path)) {
-    return undefined;
-  }
-  const payload = encodeFileTarget(path, dialect);
-  const document = new GedcomDocument();
-  document.createDocument(`0 @O1@ OBJE\n1 FILE ${payload}\n`);
-  const [link] = documentLinks(document.getNodes(), dialect);
-  const readsBack =
-    link?.kind === "file-relative" &&
-    normalize(decodeFileTarget(link.targetText, dialect), dialect) ===
-      normalize(path, dialect);
-  return readsBack ? payload : undefined;
 }
 
 /**

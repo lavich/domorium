@@ -30,6 +30,7 @@ import {
 } from "@codemirror/state";
 import {
   Decoration,
+  drawSelection,
   EditorView,
   hoverTooltip,
   keymap,
@@ -647,6 +648,8 @@ export function createStandaloneEditorExtensions(
   return [
     lineNumbers(),
     history(),
+    EditorState.allowMultipleSelections.of(true),
+    drawSelection(),
     foldGutter(),
     ...((options.diagnostics ?? true) ? [lintGutter()] : []),
     indentUnit.of("  "),

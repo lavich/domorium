@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { schemeFor } from "./validate";
 import { GedcomErrorCode } from "../types/errors";
-import { ConfigurableLexer } from "../parser/lexer";
 import { buildAst } from "../parser/ast";
 import { GedcomTag } from "../schemes/schema-types";
 import { collectExtensions, isExtensionTag, parseTagDef } from "./extensions";
 
 const astBuilder = (text: string) => {
-  const lexingResult = new ConfigurableLexer({ zeroBased: true }).tokenize(
-    text,
-  );
-  return buildAst(lexingResult.tokens, text);
+  return buildAst(text);
 };
 
 describe("isExtensionTag", () => {

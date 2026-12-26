@@ -35,6 +35,10 @@ for (const page of site.pages) {
   }
 }
 
+for (const file of site.layoutFiles()) {
+  await write(file.path.slice(1), file.contents);
+}
+
 await write("404.html", site.renderNotFound(options));
 await write(
   "sitemap.xml",

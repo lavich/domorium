@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { buildAst } from "../parser/ast";
-import { ConfigurableLexer } from "../parser/lexer";
 import g7validationJson from "../schemes/g7validation.json";
 import { GedcomScheme } from "../schemes/schema-types";
 import { collectExtensions, ExtensionContext } from "./extensions";
@@ -18,8 +17,7 @@ const declaring = (...definitions: string[]): ExtensionContext => {
     "1 SCHMA",
     ...definitions.map((d) => `2 TAG ${d}`),
   ].join("\n");
-  const { tokens } = new ConfigurableLexer({ zeroBased: true }).tokenize(text);
-  const { nodes } = buildAst(tokens, text);
+  const { nodes } = buildAst(text);
   return collectExtensions(nodes, true, scheme).context;
 };
 
@@ -65,6 +63,13 @@ describe("date", () => {
   it("reads an extension calendar", () => {
     expect(value("_MYCAL 1900")).toBe(true);
     expect(value("_MYCAL 1 _MYMONTH 1900")).toBe(true);
+  });
+
+  it("lets an extension calendar reuse a standard month", () => {
+    expect(value("_MYCAL 1 JAN 1900")).toBe(true);
+    expect(value("_MYCAL VEND 8")).toBe(true);
+    expect(value("_MYCAL 1 THERMIDOR 1900")).toBe(false);
+    expect(value("_MYCAL 1900 BCE")).toBe(false);
   });
 
   it("holds a month to its calendar", () => {

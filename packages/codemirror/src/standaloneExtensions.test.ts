@@ -1,4 +1,10 @@
 // @vitest-environment jsdom
+import {
+  search,
+  SearchQuery,
+  selectMatches,
+  setSearchQuery,
+} from "@codemirror/search";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
@@ -46,5 +52,28 @@ describe("the standalone editor preset", () => {
         name.includes("cm-lineNumbers"),
       ),
     ).toBe(true);
+  });
+
+  it("keeps one range per match when every match is selected", () => {
+    view = new EditorView({
+      parent: document.createElement("div"),
+      state: EditorState.create({
+        doc: "0 @F1@ FAM\n1 HUSB @F1@",
+        extensions: [search(), createStandaloneEditorExtensions()],
+      }),
+    });
+    view.dispatch({
+      effects: setSearchQuery.of(new SearchQuery({ search: "@F1@" })),
+    });
+
+    selectMatches(view);
+
+    expect(view.state.selection.ranges).toHaveLength(2);
+  });
+
+  it("draws the selection itself, so a second range is visible", () => {
+    gutters();
+
+    expect(view!.dom.querySelector(".cm-selectionLayer")).not.toBeNull();
   });
 });

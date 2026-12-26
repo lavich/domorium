@@ -125,6 +125,27 @@ describe("XREF rename", () => {
     );
   });
 
+  it("renames an xref followed by text and leaves the text", () => {
+    const source = "0 @I1@ INDI\n0 @F1@ FAM\n1 HUSB @I1@ trailing\n";
+    const service = new GedcomLanguageService(source, 1);
+
+    expect(service.rename({ line: 0, character: 3 }, "@I2@", 1)).toMatchObject({
+      ok: true,
+      edit: {
+        edits: [
+          { range: { start: { line: 0, character: 2 } }, newText: "@I2@" },
+          {
+            range: {
+              start: { line: 2, character: 7 },
+              end: { line: 2, character: 11 },
+            },
+            newText: "@I2@",
+          },
+        ],
+      },
+    });
+  });
+
   it("renames references in GEDCOM 5.5.1", () => {
     const service = new GedcomLanguageService(
       [
@@ -151,6 +172,49 @@ describe("XREF rename", () => {
     expect(service.rename({ line: 3, character: 9 }, "@I2@", 1)).toMatchObject({
       ok: false,
       code: "stale-document",
+    });
+  });
+});
+
+describe("XREF rename under an extension tag", () => {
+  it("rewrites a pointer inside an extension structure", () => {
+    const service = new GedcomLanguageService(
+      [
+        "0 HEAD",
+        "1 GEDC",
+        "2 VERS 7.0",
+        "1 SCHMA",
+        "2 TAG _LINK https://example.com/link",
+        "0 @I1@ INDI",
+        "0 @I2@ INDI",
+        "0 @X1@ _LINK",
+        "1 _TO @I2@",
+        "0 TRLR",
+      ].join("\n"),
+      1,
+    );
+
+    expect(service.rename({ line: 6, character: 3 }, "@I7@", 1)).toEqual({
+      ok: true,
+      edit: {
+        version: 1,
+        edits: [
+          {
+            range: {
+              start: { line: 6, character: 2 },
+              end: { line: 6, character: 6 },
+            },
+            newText: "@I7@",
+          },
+          {
+            range: {
+              start: { line: 8, character: 6 },
+              end: { line: 8, character: 10 },
+            },
+            newText: "@I7@",
+          },
+        ],
+      },
     });
   });
 });
