@@ -48,7 +48,7 @@ export function getCodeActions(
   const overlapping = requestedDiagnostics.filter((requested) =>
     overlaps(requested.range, range),
   );
-  const current = new Set(context.currentDiagnostics.map(diagnosticKey));
+  const current = keysOf(context.currentDiagnostics);
   const diagnostics = overlapping.filter((requested) =>
     current.has(diagnosticKey(requested)),
   );
@@ -319,6 +319,17 @@ function replacementEdit(
   newText: string,
 ) {
   return { version, edits: [{ range, newText }] };
+}
+
+const keys = new WeakMap<Diagnostic[], Set<string>>();
+
+function keysOf(diagnostics: Diagnostic[]): Set<string> {
+  let known = keys.get(diagnostics);
+  if (!known) {
+    known = new Set(diagnostics.map(diagnosticKey));
+    keys.set(diagnostics, known);
+  }
+  return known;
 }
 
 function diagnosticKey(diagnostic: Diagnostic): string {

@@ -9,7 +9,7 @@ Bounds how deep a document is read, so that no file can exhaust the stack.
 The syntax tree SHALL be at most 99 levels below a record, and every line SHALL
 remain in the document. A line with a level above 99 that sits at the deepest
 level SHALL be reported with the error `VAL022` instead of `invalid-level`. A
-line that sits higher SHALL be reported with `invalid-level` as before.
+line that sits higher SHALL be reported as before.
 
 #### Scenario: A deeply nested file
 

@@ -454,6 +454,54 @@ describe("stdio entry point", () => {
     }
   }, 15000);
 
+  it("fences a record with more backtick runs than a call can take", async () => {
+    const bundlePath = await bundleStdio();
+    const child = spawn("node", [bundlePath]);
+    const client = new LspTestClient(child);
+    const uri = "file:///backticks.ged";
+
+    try {
+      await client.request(1, "initialize", {
+        processId: null,
+        rootUri: null,
+        capabilities: {},
+      });
+      client.notify("initialized", {});
+      client.notify("textDocument/didOpen", {
+        textDocument: {
+          uri,
+          languageId: "gedcom",
+          version: 1,
+          text: [
+            "0 HEAD",
+            "1 GEDC",
+            "2 VERS 7.0",
+            "0 @I1@ INDI",
+            "1 SNOTE @N1@",
+            `0 @N1@ SNOTE \`\`\`\` ${"` ".repeat(200_000)}`,
+            "0 TRLR",
+          ].join("\n"),
+        },
+      });
+
+      await expect(
+        client.request(2, "textDocument/hover", {
+          textDocument: { uri },
+          position: { line: 4, character: 9 },
+        }),
+      ).resolves.toMatchObject({
+        result: {
+          contents: {
+            kind: "markdown",
+            value: expect.stringMatching(/^`````gedcom\n/u),
+          },
+        },
+      });
+    } finally {
+      child.kill();
+    }
+  }, 15000);
+
   it("shows the image a file payload and a multimedia link refer to", async () => {
     const bundlePath = await bundleStdio();
     const child = spawn("node", [bundlePath]);

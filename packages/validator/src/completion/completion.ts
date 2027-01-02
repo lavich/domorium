@@ -5,7 +5,7 @@ import {
   GedcomType,
   type GedcomScheme,
 } from "../schemes/schema-types";
-import { calendarEscape } from "../validator/calendars";
+import { calendarEscape, declaredCalendar } from "../validator/calendars";
 import { RuleNode } from "../validator/rule-node";
 import { dateSlot, type DateGrammar } from "./dateSlot";
 import type { ExtensionContext } from "../validator/extensions";
@@ -206,7 +206,9 @@ function completeDate(
 ): GedcomCompletion[] {
   const slot = dateSlot(context.scheme, typed, grammar);
   const calendar = (name: string | null) =>
-    name === null ? undefined : context.scheme.calendar[GedcomTag(name)];
+    name === null
+      ? undefined
+      : declaredCalendar(context.scheme, GedcomTag(name));
   const named = Object.keys(context.scheme.calendar).map((name) =>
     escaped ? calendarEscape(name) : name,
   );

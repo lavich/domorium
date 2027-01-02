@@ -1,6 +1,6 @@
 import { GedcomError, GedcomErrorCode } from "../types/errors";
 import { ASTNode } from "../parser";
-import { buildAst, type Unreadable } from "../parser/ast";
+import { buildAst, type Unreadable, MAX_LEVEL } from "../parser/ast";
 import { GedcomValidator } from "../validator";
 import { GedcomScheme, GedcomTag, GedcomType } from "../schemes/schema-types";
 import { RuleNode } from "../validator/rule-node";
@@ -236,21 +236,30 @@ export class GedcomDocument {
     errors: GedcomError[],
     nodes: ASTNode[],
     expectedLevel = 0,
+    depth = 0,
   ): void {
     for (const node of nodes) {
-      if (node.level !== expectedLevel) {
+      const range = node.tokens.LEVEL?.range ?? {
+        start: node.range.start,
+        end: node.range.start,
+      };
+      if (node.level > MAX_LEVEL && depth === MAX_LEVEL) {
+        errors.push({
+          code: GedcomErrorCode.LevelTooDeep,
+          message: `Level is above ${MAX_LEVEL}, the deepest this tooling reads`,
+          range,
+          level: "error",
+        });
+      } else if (node.level !== expectedLevel) {
         errors.push({
           code: GedcomErrorCode.InvalidLevel,
           message: `Level ${node.level} should be ${expectedLevel}`,
           data: { expectedLevel },
-          range: node.tokens.LEVEL?.range ?? {
-            start: node.range.start,
-            end: node.range.start,
-          },
+          range,
           level: "error",
         });
       }
-      this.validateLevels(errors, node.children, node.level + 1);
+      this.validateLevels(errors, node.children, node.level + 1, depth + 1);
     }
   }
 

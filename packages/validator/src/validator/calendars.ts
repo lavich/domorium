@@ -36,6 +36,9 @@ export interface Vocabulary {
 // calendar rather than once per date.
 const vocabularies = new WeakMap<GedcomScheme, Map<GedcomTag, Vocabulary>>();
 
+export const declaredCalendar = (scheme: GedcomScheme, name: GedcomTag) =>
+  Object.hasOwn(scheme.calendar, name) ? scheme.calendar[name] : undefined;
+
 export function vocabularyOf(
   scheme: GedcomScheme,
   calendar: GedcomTag,
@@ -51,7 +54,7 @@ export function vocabularyOf(
     return cached;
   }
 
-  const known = scheme.calendar[calendar];
+  const known = declaredCalendar(scheme, calendar);
   // The specification once held an extension calendar to extension months; it
   // now lets one reuse any standard month.
   const vocabulary: Vocabulary = known
@@ -102,7 +105,7 @@ export function calendarNamed(
     return GedcomTag(escaped);
   }
   const bare = GedcomTag(token);
-  return scheme.calendar[bare] ? bare : null;
+  return declaredCalendar(scheme, bare) ? bare : null;
 }
 
 /** The leading calendar escape 5.5.1 puts in front of a date, and the rest. */

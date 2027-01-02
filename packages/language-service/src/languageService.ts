@@ -88,6 +88,7 @@ export class GedcomLanguageService {
   private foldingRanges: FoldingRange[] | undefined;
   private foldingByStartLine: Map<number, FoldingRange> | undefined;
   private recordsByTag: Map<string, PointerCandidate[]> | undefined;
+  private diagnostics: Diagnostic[] | undefined;
 
   // options describe the text, not one parse of it, so they outlive an update.
   constructor(
@@ -104,6 +105,7 @@ export class GedcomLanguageService {
     this.foldingRanges = undefined;
     this.foldingByStartLine = undefined;
     this.recordsByTag = undefined;
+    this.diagnostics = undefined;
     const document = new GedcomDocument();
     document.createDocument(text, this.options);
     this.document = document;
@@ -119,10 +121,11 @@ export class GedcomLanguageService {
   }
 
   getDiagnostics(): Diagnostic[] {
-    return this.document.getErrors().map((error) => ({
+    this.diagnostics ??= this.document.getErrors().map((error) => ({
       ...error,
       severity: error.level,
     }));
+    return this.diagnostics;
   }
 
   getVersionResolution(): VersionResolution | undefined {

@@ -2,6 +2,17 @@
 
 All notable changes to `@domorium/language-service` are documented here.
 
+## Unreleased
+
+- **A level indent hint is no wider than level 99.** A huge level threw
+  `Invalid string length`.
+- **A line without a tag is a symbol named `?`.** An empty name made VS Code
+  reject the whole symbol list.
+- **A file nested past level 99 no longer overflows the stack**, and structure
+  edits on it are refused with `VAL022`.
+- **Quick fixes asked one diagnostic at a time no longer take quadratic time**,
+  which froze a CodeMirror host on a file with thousands of problems.
+
 ## 2.4.1
 
 - **Setting the value of a line whose xref is followed by text replaces the

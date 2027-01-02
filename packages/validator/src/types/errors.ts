@@ -64,6 +64,8 @@ export enum GedcomErrorCode {
   FileTargetUnsupported = "VAL020",
   /** A 5.5.1 multimedia format outside the standard's list that is a known file extension. */
   ToleratedForm = "VAL021",
+  /** A line nested deeper than a document is read. */
+  LevelTooDeep = "VAL022",
   /** A pointer whose xref names no record of the required type. */
   UnresolvedXref = "unresolved-xref",
   /** A line whose level cannot follow the line above it. */

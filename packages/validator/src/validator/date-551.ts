@@ -1,6 +1,10 @@
 import { GedcomScheme, GedcomTag } from "../schemes/schema-types";
 import type { DateModifier, GedcomDate, GedcomDateValue } from "../types/date";
-import { DEFAULT_CALENDAR, stripCalendarEscape } from "./calendars";
+import {
+  DEFAULT_CALENDAR,
+  stripCalendarEscape,
+  declaredCalendar,
+} from "./calendars";
 import { EPOCH_SRC } from "./epoch";
 
 const YEAR_REGEXP_SRC = "\\d+(?:/\\d{2})?";
@@ -47,7 +51,7 @@ function grammarsFor(
   }
 
   const months = Object.keys(
-    scheme.calendar[GedcomTag(calendar)]?.months ?? {},
+    declaredCalendar(scheme, GedcomTag(calendar))?.months ?? {},
   );
   const built = months.length === 0 ? null : buildGrammars(months);
   byCalendar.set(calendar, built);

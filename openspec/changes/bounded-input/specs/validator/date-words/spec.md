@@ -12,8 +12,13 @@ an extension tag.
 #### Scenario: A property name of the host language
 
 - **WHEN** a 7.0 document holds `2 DATE constructor 2000`, and likewise
-  `toString` or `__proto__`
+  `toString`
 - **THEN** reading succeeds and the value is reported as `VAL004`
+
+#### Scenario: A property name spelled as an extension tag
+
+- **WHEN** a 7.0 document holds `2 DATE __proto__ 2000`
+- **THEN** reading succeeds
 
 #### Scenario: Completing after such a word
 

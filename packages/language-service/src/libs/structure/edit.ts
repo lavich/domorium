@@ -1,5 +1,6 @@
 import {
   GedcomDocument,
+  GedcomErrorCode,
   type ASTNode,
   type CreateDocumentOptions,
   type GedcomDialect,
@@ -40,6 +41,20 @@ export const isContinuation = (node: ASTNode): boolean => {
   return tag === "CONT" || tag === "CONC";
 };
 
+export function tooDeepRefusal(
+  document: GedcomDocument,
+): EditRefusal | undefined {
+  const tooDeep = document
+    .getErrors()
+    .find((error) => error.code === GedcomErrorCode.LevelTooDeep);
+  return (
+    tooDeep && {
+      ...refusal("rule-violation", tooDeep.message),
+      diagnosticCode: tooDeep.code,
+    }
+  );
+}
+
 export function gate(
   context: EditContext,
   expectedVersion: DocumentVersion,
@@ -51,6 +66,7 @@ export function gate(
     );
   }
   return (
+    tooDeepRefusal(context.document) ??
     context.document.getValidatedDialect() ??
     refusal("no-dialect", "The document was checked against no dialect.")
   );

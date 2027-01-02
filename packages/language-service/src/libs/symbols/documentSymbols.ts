@@ -13,7 +13,7 @@ function symbolDetail(node: ASTNode): string | undefined {
 
 export const documentSymbols = (nodes: ASTNode[]): DocumentSymbol[] => {
   return nodes.map((node) => {
-    const tag = node.tokens.TAG?.value ?? "";
+    const tag = node.tokens.TAG?.value ?? "?";
     const detail = symbolDetail(node);
     const label = node.level === 0 ? recordLabel(node) : undefined;
 

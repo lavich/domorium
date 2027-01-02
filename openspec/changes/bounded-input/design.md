@@ -41,3 +41,10 @@ hierarchy below level 99.
   the conformance corpus must be unchanged.
 - [Text quick fixes stay offered on such a document] → they edit single lines
   and the header or trailer, not a subtree.
+
+## Implementation
+
+- The refusal sits in the gate every edit already passes.
+- No JetBrains change note: its notes are per released version and none is cut here.
+- From code review: diagnostics and their keys are cached until the next update,
+  since a host that asks for actions per diagnostic rebuilt them each time.

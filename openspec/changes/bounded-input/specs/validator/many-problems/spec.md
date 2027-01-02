@@ -18,3 +18,13 @@ Reading SHALL succeed however many problems one value has.
 - **WHEN** a 5.5.1 date repeats an impossible day 300000 times after an unknown
   calendar escape
 - **THEN** reading succeeds
+
+### Requirement: One very long value
+
+A language tag or media type longer than 1000 characters SHALL be reported as
+`VAL004`.
+
+#### Scenario: Megabytes of subtags
+
+- **WHEN** a `LANG` value is several megabytes of subtags
+- **THEN** reading succeeds and the value is reported

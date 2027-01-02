@@ -83,7 +83,7 @@ export function daysInMonth(
   year: number | null,
   calendar: string,
 ): number | null {
-  const length = LENGTHS[month];
+  const length = Object.hasOwn(LENGTHS, month) ? LENGTHS[month] : undefined;
   if (length === undefined) {
     return null;
   }
@@ -130,7 +130,7 @@ export function impossibleDays(
       !CHECKED_CALENDARS.has(calendar) ||
       !INTEGER.test(token) ||
       month === undefined ||
-      LENGTHS[month] === undefined
+      !Object.hasOwn(LENGTHS, month)
     ) {
       continue;
     }
