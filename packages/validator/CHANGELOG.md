@@ -2,6 +2,18 @@
 
 All notable changes to `@domorium/validator` are documented here.
 
+## Unreleased
+
+- **A document is read at most 99 levels deep**, the most GEDCOM 5.5.1 can
+  write. A very deeply nested file used to overflow the stack, leaving no
+  diagnostics at all; its lines now stay, and the ones past the limit carry
+  `VAL022`. `MAX_LEVEL` is exported.
+- **A date beginning with `constructor` or `toString` is an incorrect value**
+  instead of a `TypeError`.
+- **A value with very many problems no longer overflows the stack.**
+- **A language tag or media type over 1000 characters is an incorrect value**;
+  one of megabytes overflowed the stack.
+
 ## 2.4.0
 
 - **No runtime dependencies.** A line is read by a scanner of its own, which

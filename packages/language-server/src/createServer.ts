@@ -271,7 +271,9 @@ export const createServer = (connection: Connection) => {
             edits.length = 0;
             break;
           }
-          edits.push(...result.edit.edits);
+          for (const edit of result.edit.edits) {
+            edits.push(edit);
+          }
         }
         if (edits.length > 0) {
           changes.push({
@@ -323,6 +325,14 @@ export const createServer = (connection: Connection) => {
     }
     const only = params.context.only;
     const currentDiagnostics = service.getDiagnostics();
+    const keyOf = (code: string, message: string, range: unknown) =>
+      JSON.stringify([code, message, range]);
+    const known = new Map(
+      currentDiagnostics.map((current) => [
+        keyOf(current.code, current.message, current.range),
+        current,
+      ]),
+    );
     const diagnostics = params.context.diagnostics.map((diagnostic) => {
       const code = String(diagnostic.code ?? "");
       // Compared as well as stored: against a markup message the old string
@@ -332,12 +342,7 @@ export const createServer = (connection: Connection) => {
           ? diagnostic.message
           : diagnostic.message.value;
       return (
-        currentDiagnostics.find(
-          (current) =>
-            current.code === code &&
-            current.message === message &&
-            JSON.stringify(current.range) === JSON.stringify(diagnostic.range),
-        ) ?? {
+        known.get(keyOf(code, message, diagnostic.range)) ?? {
           code,
           message,
           range: diagnostic.range,
@@ -484,8 +489,11 @@ function lastSegment(path: string): string {
 
 /** A NOTE carries arbitrary text, so a record can hold a fence of its own. */
 function fenced(record: string): string {
-  const backticks = [...record.matchAll(/`+/gu)].map(([run]) => run.length);
-  const rail = "`".repeat(Math.max(3, ...backticks.map((run) => run + 1)));
+  let length = 3;
+  for (const [run] of record.matchAll(/`+/gu)) {
+    length = Math.max(length, run.length + 1);
+  }
+  const rail = "`".repeat(length);
   return `${rail}gedcom\n${record}\n${rail}`;
 }
 

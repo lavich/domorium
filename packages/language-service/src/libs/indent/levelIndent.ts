@@ -1,4 +1,4 @@
-import { ASTNode } from "@domorium/validator";
+import { ASTNode, MAX_LEVEL } from "@domorium/validator";
 import type { InlayHint, OffsetRange } from "../../types";
 import { rootsInRange } from "../range/rootsInRange";
 
@@ -11,7 +11,7 @@ export const levelIndent = (
   return rootsInRange(nodes, range).flatMap((node) => {
     const hint = levelIndent(node.children);
     if (node.level > 0) {
-      const indent = INDENT.repeat(node.level);
+      const indent = INDENT.repeat(Math.min(node.level, MAX_LEVEL));
       hint.push({
         position: {
           line: node.range.start.line,

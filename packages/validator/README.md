@@ -179,6 +179,7 @@ const unresolved = errors.filter(
 | `VAL019`          | `EmptyStructure`        | an empty value about to be written that would leave a 7.0 record with nothing                                  |
 | `VAL020`          | `FileTargetUnsupported` | a 7.0 local file path about to be written that names no file beside the document                               |
 | `VAL021`          | `ToleratedForm`         | a warning: a 5.5.1 multimedia `FORM` outside the standard's list that is a known file extension, such as `png` |
+| `VAL022`          | `LevelTooDeep`          | a level above `MAX_LEVEL` (99), the depth `getNodes()` is bounded to                                           |
 | `unresolved-xref` | `UnresolvedXref`        | an xref naming no record of the required type                                                                  |
 | `invalid-level`   | `InvalidLevel`          | a level that cannot follow the line above it                                                                   |
 | `LEXER`           | `Lexer`                 | part of a line, before its tag or after its xref, that cannot be read                                          |

@@ -14,7 +14,13 @@ import type {
 import { applyEdits, lineStarts } from "../position/applyEdits";
 import { LINE_TERMINATOR, lines } from "../position/lineTerminators";
 import { refusal } from "./describe";
-import { gate, isContinuation, removeLines, type EditContext } from "./edit";
+import {
+  gate,
+  isContinuation,
+  removeLines,
+  type EditContext,
+  tooDeepRefusal,
+} from "./edit";
 import { lineRange, structureAt, subtreeEnd } from "./locate";
 
 interface Placed {
@@ -68,6 +74,10 @@ export function describeMove(
   context: EditContext,
   position: Position,
 ): MoveDescription | EditRefusal {
+  const tooDeep = tooDeepRefusal(context.document);
+  if (tooDeep) {
+    return tooDeep;
+  }
   if (!context.document.getValidatedDialect()) {
     return refusal(
       "no-dialect",

@@ -2,6 +2,13 @@
 
 All notable changes to the GEDCOM extension by Domorium are documented here.
 
+## Unreleased
+
+- **A damaged or hostile file no longer crashes a request.** Very deep nesting,
+  huge level numbers, a line without a tag, odd words in a date and very many runs of
+  backticks each used to fail the request or leave the file without diagnostics.
+  Levels past 99 are now reported.
+
 ## 1.10.0
 
 - **The extension is named Domorium** in the Marketplace and the Extensions

@@ -239,6 +239,9 @@ class LineScanner {
   }
 }
 
+/** The deepest level GEDCOM 5.5.1 can write; every tree walk recurses this far. */
+export const MAX_LEVEL = 99;
+
 /**
  * Builds the syntax tree a line at a time. Lines come from the line index, so
  * a line that has no level still becomes a node and is reported, instead of
@@ -325,6 +328,9 @@ function buildHierarchy(
     }
 
     while (stack.length > 0 && stack[stack.length - 1].level >= node.level) {
+      stack.pop();
+    }
+    while (stack.length > MAX_LEVEL) {
       stack.pop();
     }
 

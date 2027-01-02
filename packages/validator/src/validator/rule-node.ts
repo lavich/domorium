@@ -151,6 +151,13 @@ function toleratedForm(node: ASTNode, values: string[] | null): GedcomError {
   };
 }
 
+// Spreading into push overflows the stack on a long enough list.
+function appendAll(into: GedcomError[], from: GedcomError[]): void {
+  for (const error of from) {
+    into.push(error);
+  }
+}
+
 function impossibleDateErrors(
   scheme: GedcomScheme,
   extensions: ExtensionContext,
@@ -203,6 +210,10 @@ const PERSONAL_NAME_REGEXP = /^[^/]*(?:\/[^/]*\/[^/]*)?$/;
 // type/subtype[; parameter=value ...], per RFC 6838 restricted-name tokens.
 const MEDIA_TYPE_REGEXP =
   /^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*(;\s*[\w-]+=[^;]+)*$/;
+// Both repeated groups backtrack on the stack, which a value of megabytes exhausts.
+const MAX_GRAMMAR_LENGTH = 1000;
+const fits = (regexp: RegExp, value: string) =>
+  value.length <= MAX_GRAMMAR_LENGTH && regexp.test(value);
 const NON_NEGATIVE_INTEGER_REGEXP = /^\d+$/;
 const LATITUDE_REGEXP = /^[NS]\d+(\.\d+)?$/;
 const LONGITUDE_REGEXP = /^[EW]\d+(\.\d+)?$/;
@@ -366,11 +377,11 @@ const VALUE_RULES: Partial<Record<Exclude<FieldType, null>, ValueRule>> = {
     message: `should be a name, with the surname (if any) wrapped in a single pair of slashes (e.g. "John /Doe/")`,
   },
   "media-type": {
-    test: (value) => MEDIA_TYPE_REGEXP.test(value),
+    test: (value) => fits(MEDIA_TYPE_REGEXP, value),
     message: `should be a media type in the form "type/subtype" (e.g. "image/jpeg")`,
   },
   "language-tag": {
-    test: (value) => LANGUAGE_TAG_REGEXP.test(value),
+    test: (value) => fits(LANGUAGE_TAG_REGEXP, value),
     message: `should be a valid RFC 5646 language tag (e.g. "en", "en-US")`,
   },
   "tag-def": {
@@ -694,8 +705,9 @@ export class RuleNode {
       if (!value || !rule.test(value, this.scheme, this.extensions)) {
         errors.push(valueError(node, rule.message));
       } else if (rule.read) {
-        errors.push(
-          ...impossibleDateErrors(
+        appendAll(
+          errors,
+          impossibleDateErrors(
             this.scheme,
             this.extensions,
             node,
@@ -737,8 +749,9 @@ export class RuleNode {
         errors.push(...this.validateEnumeration([value], tagType, node));
         break;
       case "multiselect":
-        errors.push(
-          ...this.validateEnumeration(
+        appendAll(
+          errors,
+          this.validateEnumeration(
             value.split(",").map((item) => item.trim()),
             tagType,
             node,

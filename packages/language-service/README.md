@@ -151,6 +151,9 @@ const result = service.addStructure(
 // { ok: false, code: "cardinality-exceeded", … }
 ```
 
+While a line is nested too deep to be read (`VAL022`), every structure, record and
+family edit is refused with `rule-violation`.
+
 `validateValue` answers the same rules for one value without building the edit; pass
 `{ replacing: true }` and the position of an occurrence to check the value a set would
 write. A field also says whether its value may span lines (`lineBreaks`, by the standard)

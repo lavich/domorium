@@ -5,7 +5,12 @@ import {
   isExtensionTag,
   resolveTag,
 } from "./extensions";
-import { DEFAULT_CALENDAR, permits, vocabularyOf } from "./calendars";
+import {
+  DEFAULT_CALENDAR,
+  permits,
+  vocabularyOf,
+  declaredCalendar,
+} from "./calendars";
 import type { DateModifier, GedcomDate, GedcomDateValue } from "../types/date";
 
 /**
@@ -52,7 +57,7 @@ function readDate(
   }
 
   let calendar = DEFAULT_CALENDAR;
-  if (scheme.calendar[GedcomTag(first)] || isExtensionTag(first)) {
+  if (declaredCalendar(scheme, GedcomTag(first)) || isExtensionTag(first)) {
     calendar = GedcomTag(first);
     at += 1;
   }
